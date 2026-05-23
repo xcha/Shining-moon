@@ -23,8 +23,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Shining-moon · 月光書庫",
-  description: "說一句話,落成五體文章。",
+  title: "Shining-moon · 月光书库",
+  description: "说一句话,落成五体文章。",
 };
 
 export default function RootLayout({

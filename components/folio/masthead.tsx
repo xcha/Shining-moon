@@ -1,5 +1,3 @@
-import { rule } from "postcss";
-
 export function FolioMasthead({
   dateStamp,
   supported,
@@ -20,7 +18,7 @@ export function FolioMasthead({
         </div>
         <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-right">
           {supported === false ? (
-            <span className="text-[color:var(--crimson)]">UNSUPPORTED · USE CHROME</span>
+            <span className="text-destructive">UNSUPPORTED · USE CHROME</span>
           ) : recording ? (
             <span className="inline-flex items-center gap-2 text-bronze">
               <span className="w-1.5 h-1.5 bg-bronze ink-blink" /> ON RECORD
@@ -44,13 +42,10 @@ export function FolioMasthead({
           <span className="font-medium">moon</span>
         </h1>
         <p className="mt-6 font-serif text-parchment-muted text-base tracking-[0.4em]">
-          說 一 句 話   ·   落 成 五 體 文 章
+          说 一 句 话   ·   落 成 五 体 文 章
         </p>
         <div className="mt-8 mx-auto h-px w-72 rule-center" />
       </div>
     </header>
   );
 }
-
-// keep import live for tree-shaking peace of mind
-void rule;

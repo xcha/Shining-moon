@@ -1,0 +1,82 @@
+"use client";
+
+import { Copy, Check, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Template, TemplateId } from "@/lib/templates";
+import { useWorkspace } from "@/lib/workspace-store";
+
+export function FolioPage({
+  label,
+  tpl,
+  output,
+  hasInput,
+}: {
+  label: string;
+  tpl: Template;
+  output?: string;
+  hasInput: boolean;
+}) {
+  const copied = useWorkspace((s) => s.copied);
+  const copyOutput = useWorkspace((s) => s.copyOutput);
+  const regenerate = useWorkspace((s) => s.regenerate);
+
+  return (
+    <article className="border border-rule bg-ink-soft/40 relative">
+      <div className="absolute -top-2.5 left-6 px-2 bg-ink font-mono text-[10px] uppercase tracking-[0.32em] text-bronze">
+        {label}
+      </div>
+
+      <header className="px-8 pt-7 pb-5 border-b border-rule flex items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-3xl tracking-tight text-parchment">
+            <span className="italic font-light">{tpl.label}</span>
+          </h2>
+          <p className="mt-1.5 font-serif text-sm text-parchment-faint">
+            {tpl.hint}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {output && (
+            <>
+              <Button variant="ghost" size="sm" onClick={regenerate}>
+                <RotateCcw className="w-3 h-3" /> 重拟
+              </Button>
+              <Button variant="default" size="sm" onClick={copyOutput}>
+                {copied ? (
+                  <>
+                    <Check className="w-3 h-3" /> 已抄
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" /> 抄录
+                  </>
+                )}
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
+
+      <div className="px-8 py-8 min-h-[460px]">
+        {output ? (
+          <pre className="whitespace-pre-wrap font-serif text-[16px] leading-[2] text-parchment">
+            {output}
+          </pre>
+        ) : (
+          <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-4">
+            <div className="font-display text-7xl text-rule-soft italic">
+              {tpl.label.slice(0, 1)}
+            </div>
+            <p className="font-serif text-parchment-faint italic max-w-sm">
+              {hasInput
+                ? `于目次点选「${tpl.label}」,本页自当显现。`
+                : "页面尚虚。先以声落墨,文章方成。"}
+            </p>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export type { TemplateId };

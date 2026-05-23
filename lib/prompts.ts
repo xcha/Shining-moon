@@ -59,6 +59,13 @@ ${text}
 【输出钉钉消息】`,
 };
 
-export function buildPrompt(id: TemplateId, transcript: string): string {
-  return PROMPTS[id](transcript.trim());
+export function buildPrompt(
+  id: TemplateId,
+  transcript: string,
+  context = ""
+): string {
+  const ctx = context.trim()
+    ? `\n\n【参考资料 — 来自我的文档库,可酌情引用,但不得照抄】\n${context.trim()}\n`
+    : "";
+  return PROMPTS[id](transcript.trim()) + ctx;
 }

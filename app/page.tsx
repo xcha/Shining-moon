@@ -8,6 +8,7 @@ import { RecordPanel } from "@/components/folio/record-panel";
 import { TableOfContents } from "@/components/folio/toc";
 import { FolioPage } from "@/components/folio/folio-page";
 import { FOLIO_LABELS } from "@/components/folio/constants";
+import { ArchivePanel } from "@/components/folio/archive-panel";
 
 export default function Workspace() {
   const initSupport = useWorkspace((s) => s.initSupport);
@@ -58,6 +59,8 @@ export default function Workspace() {
           <div className="text-right">72h Hackathon · 语音输入法</div>
         </footer>
       </div>
+
+      <ArchivePanel />
     </div>
   );
 }

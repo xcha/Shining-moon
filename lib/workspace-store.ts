@@ -7,6 +7,14 @@ import { startXunfeiAsr, type AsrHandle } from "./asr/xunfei-client";
 type RecState = "idle" | "recording" | "error";
 type AsrEngine = "xunfei" | "browser" | null;
 
+export type CitedDoc = { title: string; score: number };
+export type ArchiveDoc = {
+  id: number;
+  title: string;
+  createdAt: string;
+  chunks: number;
+};
+
 type SR = {
   start: () => void;
   stop: () => void;
@@ -52,6 +60,13 @@ interface WorkspaceState {
   engine: AsrEngine;
   generating: TemplateId | null;
   source: "local" | "deepseek" | null;
+  cited: Partial<Record<TemplateId, CitedDoc[]>>;
+
+  archiveEnabled: boolean;
+  archiveOpen: boolean;
+  archiveDocs: ArchiveDoc[];
+  archiveLoading: boolean;
+  archiveError: string;
 
   initSupport: () => void;
   setFinalText: (v: string) => void;
@@ -62,6 +77,12 @@ interface WorkspaceState {
   cancelGenerate: () => void;
   reset: () => void;
   copyOutput: () => Promise<void>;
+  loadArchive: () => Promise<void>;
+  uploadArchive: (
+    payload: { title: string; text: string } | { file: File }
+  ) => Promise<void>;
+  deleteArchive: (id: number) => Promise<void>;
+  setArchiveOpen: (v: boolean) => void;
 }
 
 const TRANSCRIPT = (s: WorkspaceState) =>
@@ -76,6 +97,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     set((s) => ({
       generating: id,
       outputs: { ...s.outputs, [id]: "" },
+      cited: { ...s.cited, [id]: [] },
       source: null,
       errorMsg: "",
     }));
@@ -115,6 +137,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
               set((s) => ({ outputs: { ...s.outputs, [id]: acc } }));
             } else if (event === "source") {
               set({ source: json.source });
+            } else if (event === "context" && Array.isArray(json.docs)) {
+              set((s) => ({ cited: { ...s.cited, [id]: json.docs as CitedDoc[] } }));
             } else if (event === "error") {
               throw new Error(String(json.message || "生成异常"));
             }
@@ -154,6 +178,12 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     engine: null,
     generating: null,
     source: null,
+    cited: {},
+    archiveEnabled: false,
+    archiveOpen: false,
+    archiveDocs: [],
+    archiveLoading: false,
+    archiveError: "",
 
     initSupport: () => {
       if (get().supported !== null) return;
@@ -268,6 +298,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         copied: false,
         generating: null,
         source: null,
+        cited: {},
       });
     },
 
@@ -279,6 +310,68 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       set({ copied: true });
       if (copyResetTimer) clearTimeout(copyResetTimer);
       copyResetTimer = setTimeout(() => set({ copied: false }), 1600);
+    },
+
+    setArchiveOpen: (v) => set({ archiveOpen: v }),
+
+    loadArchive: async () => {
+      set({ archiveLoading: true, archiveError: "" });
+      try {
+        const r = await fetch("/api/rag/list", { cache: "no-store" });
+        const j = (await r.json()) as { enabled: boolean; docs: ArchiveDoc[] };
+        set({
+          archiveEnabled: j.enabled,
+          archiveDocs: j.docs || [],
+          archiveLoading: false,
+        });
+      } catch (err) {
+        set({
+          archiveLoading: false,
+          archiveError: `档案载入失败 — ${(err as Error).message}`,
+        });
+      }
+    },
+
+    uploadArchive: async (payload) => {
+      set({ archiveError: "" });
+      try {
+        let r: Response;
+        if ("file" in payload) {
+          const fd = new FormData();
+          fd.append("file", payload.file);
+          r = await fetch("/api/rag/upload", { method: "POST", body: fd });
+        } else {
+          r = await fetch("/api/rag/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+        }
+        if (!r.ok) {
+          const j = (await r.json().catch(() => ({}))) as { error?: string };
+          throw new Error(j.error || `上传失败 ${r.status}`);
+        }
+        await get().loadArchive();
+      } catch (err) {
+        set({ archiveError: `上传失败 — ${(err as Error).message}` });
+      }
+    },
+
+    deleteArchive: async (id) => {
+      set({ archiveError: "" });
+      try {
+        const r = await fetch("/api/rag/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id }),
+        });
+        if (!r.ok) throw new Error(`删除失败 ${r.status}`);
+        set((s) => ({
+          archiveDocs: s.archiveDocs.filter((d) => d.id !== id),
+        }));
+      } catch (err) {
+        set({ archiveError: `删除失败 — ${(err as Error).message}` });
+      }
     },
   };
 });

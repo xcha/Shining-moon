@@ -23,6 +23,7 @@ export function FolioPage({
   const cancelGenerate = useWorkspace((s) => s.cancelGenerate);
   const generating = useWorkspace((s) => s.generating);
   const source = useWorkspace((s) => s.source);
+  const cited = useWorkspace((s) => s.cited[tpl.id]);
   const isGenerating = generating === tpl.id;
 
   return (
@@ -107,6 +108,27 @@ export function FolioPage({
           </div>
         )}
       </div>
+
+      {cited && cited.length > 0 && (
+        <div className="px-8 py-4 border-t border-rule/60 bg-ink-deep/30">
+          <div className="font-mono text-[9px] uppercase tracking-[0.32em] text-parchment-faint mb-2">
+            参考自档案库 · {cited.length} 卷
+          </div>
+          <ul className="grid gap-1">
+            {cited.map((c, i) => (
+              <li
+                key={i}
+                className="font-serif text-xs text-parchment-muted flex items-center justify-between gap-3"
+              >
+                <span className="truncate">— {c.title}</span>
+                <span className="font-mono text-[9px] text-bronze tabular-nums">
+                  {(c.score * 100).toFixed(0)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </article>
   );
 }

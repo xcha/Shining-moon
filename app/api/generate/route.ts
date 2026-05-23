@@ -1,6 +1,7 @@
 import type { TemplateId } from "@/lib/templates";
 import { buildPrompt } from "@/lib/prompts";
 import { generateTemplate } from "@/lib/templates";
+import { retrieve, formatContext } from "@/lib/rag/retrieve";
 
 const ENDPOINT = "https://api.deepseek.com/v1/chat/completions";
 const MODEL = process.env.DEEPSEEK_MODEL || "deepseek-chat";
@@ -44,6 +45,22 @@ export async function POST(req: Request) {
         }
 
         ctrl.enqueue(sse("source", { source: "deepseek" }));
+
+        let context = "";
+        try {
+          const hits = await retrieve(transcript);
+          if (hits.length) {
+            context = formatContext(hits);
+            ctrl.enqueue(
+              sse("context", {
+                docs: hits.map((h) => ({ title: h.title, score: h.score })),
+              })
+            );
+          }
+        } catch {
+          // RAG 失败不阻塞生成
+        }
+
         const upstream = await fetch(ENDPOINT, {
           method: "POST",
           headers: {
@@ -60,7 +77,7 @@ export async function POST(req: Request) {
                 content:
                   "你是 Shining-moon 月光书库的写作助手,精通职场中文写作。",
               },
-              { role: "user", content: buildPrompt(template, transcript) },
+              { role: "user", content: buildPrompt(template, transcript, context) },
             ],
           }),
           signal: req.signal,

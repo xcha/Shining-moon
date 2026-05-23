@@ -1,3 +1,8 @@
+"use client";
+
+import { BookMarked } from "lucide-react";
+import { useWorkspace } from "@/lib/workspace-store";
+
 export function FolioMasthead({
   dateStamp,
   supported,
@@ -7,6 +12,7 @@ export function FolioMasthead({
   supported: boolean | null;
   recording: boolean;
 }) {
+  const setArchiveOpen = useWorkspace((s) => s.setArchiveOpen);
   return (
     <header className="border-y border-rule">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 py-4">
@@ -16,7 +22,7 @@ export function FolioMasthead({
         <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-parchment-faint text-center">
           月 · Moonlight Bibliotheca
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-right">
+        <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-right flex items-center justify-end gap-4">
           {supported === false ? (
             <span className="text-destructive">UNSUPPORTED · USE CHROME</span>
           ) : recording ? (
@@ -26,6 +32,13 @@ export function FolioMasthead({
           ) : (
             <span className="text-parchment-faint">VOL. 01 · ED. α</span>
           )}
+          <button
+            onClick={() => setArchiveOpen(true)}
+            className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"
+            aria-label="打开档案库"
+          >
+            <BookMarked className="w-3 h-3" /> ARCHIVUM
+          </button>
         </div>
       </div>
 

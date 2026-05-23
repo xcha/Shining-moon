@@ -56,7 +56,7 @@ export default function Workspace() {
         <footer className="mt-20 pt-8 border-t border-rule grid grid-cols-3 items-center font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
           <div>Set in Fraunces · Noto Serif SC</div>
           <div className="text-center">— colophon —</div>
-          <div className="text-right">72h Hackathon · 语音输入法</div>
+          <div className="text-right">语音输入法</div>
         </footer>
       </div>
 

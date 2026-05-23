@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { BookMarked } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace-store";
 
@@ -32,6 +33,12 @@ export function FolioMasthead({
           ) : (
             <span className="text-parchment-faint">VOL. 01 · ED. α</span>
           )}
+          <Link
+            href="/about"
+            className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"
+          >
+            关于
+          </Link>
           <button
             onClick={() => setArchiveOpen(true)}
             className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"

@@ -2,8 +2,10 @@
 
 import { create } from "zustand";
 import { type TemplateId, generateTemplate } from "./templates";
+import { startXunfeiAsr, type AsrHandle } from "./asr/xunfei-client";
 
 type RecState = "idle" | "recording" | "error";
+type AsrEngine = "xunfei" | "browser" | null;
 
 type SR = {
   start: () => void;
@@ -28,6 +30,7 @@ type WindowWithSR = typeof window & {
 };
 
 let recRef: SR | null = null;
+let asrRef: AsrHandle | null = null;
 let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
 let genAbort: AbortController | null = null;
 
@@ -46,12 +49,13 @@ interface WorkspaceState {
   outputs: Partial<Record<TemplateId, string>>;
   copied: boolean;
   supported: boolean | null;
+  engine: AsrEngine;
   generating: TemplateId | null;
   source: "local" | "deepseek" | null;
 
   initSupport: () => void;
   setFinalText: (v: string) => void;
-  startRecording: () => void;
+  startRecording: () => Promise<void>;
   stopRecording: () => void;
   selectTab: (id: TemplateId) => void;
   regenerate: () => void;
@@ -147,17 +151,45 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     outputs: {},
     copied: false,
     supported: null,
+    engine: null,
     generating: null,
     source: null,
 
     initSupport: () => {
       if (get().supported !== null) return;
-      set({ supported: detectSupport() });
+      const browserOk = detectSupport();
+      set({ supported: browserOk });
+      void fetch("/api/asr/sign", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j: { enabled?: boolean }) => {
+          if (j?.enabled) set({ supported: true });
+        })
+        .catch(() => {});
     },
 
     setFinalText: (v) => set({ finalText: v }),
 
-    startRecording: () => {
+    startRecording: async () => {
+      set({ errorMsg: "", outputs: {}, recState: "recording" });
+      let finalAcc = get().finalText;
+      const handle = await startXunfeiAsr({
+        onInterim: (t) => set({ interimText: t }),
+        onFinal: (t) => {
+          finalAcc += t;
+          set({ finalText: finalAcc, interimText: "" });
+        },
+        onError: (msg) => set({ errorMsg: msg, recState: "error" }),
+        onEnd: () =>
+          set((s) => ({
+            interimText: "",
+            recState: s.recState === "recording" ? "idle" : s.recState,
+          })),
+      });
+      if (handle) {
+        asrRef = handle;
+        set({ engine: "xunfei" });
+        return;
+      }
       const w = window as WindowWithSR;
       const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
       if (!Ctor) {
@@ -171,7 +203,6 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = "zh-CN";
-      let finalAcc = get().finalText;
       rec.onresult = (e) => {
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -192,11 +223,15 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         }));
       };
       recRef = rec;
-      set({ errorMsg: "", outputs: {}, recState: "recording" });
+      set({ engine: "browser" });
       rec.start();
     },
 
     stopRecording: () => {
+      if (asrRef) {
+        asrRef.stop();
+        asrRef = null;
+      }
       recRef?.stop();
       set({ recState: "idle" });
     },
@@ -221,6 +256,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
     reset: () => {
       genAbort?.abort();
+      asrRef?.abort();
+      asrRef = null;
       recRef?.abort();
       set({
         recState: "idle",

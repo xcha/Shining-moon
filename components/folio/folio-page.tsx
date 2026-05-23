@@ -1,9 +1,10 @@
 "use client";
 
-import { Copy, Check, RotateCcw } from "lucide-react";
+import { Copy, Check, RotateCcw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Template, TemplateId } from "@/lib/templates";
 import { useWorkspace } from "@/lib/workspace-store";
+import { cn } from "@/lib/utils";
 
 export function FolioPage({
   label,
@@ -19,6 +20,10 @@ export function FolioPage({
   const copied = useWorkspace((s) => s.copied);
   const copyOutput = useWorkspace((s) => s.copyOutput);
   const regenerate = useWorkspace((s) => s.regenerate);
+  const cancelGenerate = useWorkspace((s) => s.cancelGenerate);
+  const generating = useWorkspace((s) => s.generating);
+  const source = useWorkspace((s) => s.source);
+  const isGenerating = generating === tpl.id;
 
   return (
     <article className="border border-rule bg-ink-soft/40 relative">
@@ -36,32 +41,48 @@ export function FolioPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {output && (
-            <>
-              <Button variant="ghost" size="sm" onClick={regenerate}>
-                <RotateCcw className="w-3 h-3" /> 重拟
-              </Button>
-              <Button variant="default" size="sm" onClick={copyOutput}>
-                {copied ? (
-                  <>
-                    <Check className="w-3 h-3" /> 已抄
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" /> 抄录
-                  </>
-                )}
-              </Button>
-            </>
+          {isGenerating ? (
+            <Button variant="destructive" size="sm" onClick={cancelGenerate}>
+              <Square className="w-3 h-3 fill-current" /> 终止
+            </Button>
+          ) : (
+            output && (
+              <>
+                <Button variant="ghost" size="sm" onClick={regenerate}>
+                  <RotateCcw className="w-3 h-3" /> 重拟
+                </Button>
+                <Button variant="default" size="sm" onClick={copyOutput}>
+                  {copied ? (
+                    <>
+                      <Check className="w-3 h-3" /> 已抄
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" /> 抄录
+                    </>
+                  )}
+                </Button>
+              </>
+            )
           )}
         </div>
       </header>
 
-      <div className="px-8 py-8 min-h-[460px]">
+      <div className="px-8 py-8 min-h-[460px] relative">
         {output ? (
-          <pre className="whitespace-pre-wrap font-serif text-[16px] leading-[2] text-parchment">
+          <pre className="whitespace-pre-wrap font-serif text-[16px] leading-loose text-parchment">
             {output}
+            {isGenerating && (
+              <span className="inline-block w-[8px] h-[18px] mb-[-3px] ml-[2px] bg-bronze ink-blink align-baseline" />
+            )}
           </pre>
+        ) : isGenerating ? (
+          <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-bronze">
+              墨迹未干 · drafting
+            </div>
+            <span className="inline-block w-2 h-2 bg-bronze ink-blink" />
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-4">
             <div className="font-display text-7xl text-rule-soft italic">
@@ -72,6 +93,17 @@ export function FolioPage({
                 ? `于目次点选「${tpl.label}」,本页自当显现。`
                 : "页面尚虚。先以声落墨,文章方成。"}
             </p>
+          </div>
+        )}
+
+        {output && source && (
+          <div
+            className={cn(
+              "absolute bottom-3 right-4 font-mono text-[9px] uppercase tracking-[0.28em]",
+              source === "deepseek" ? "text-bronze" : "text-parchment-faint"
+            )}
+          >
+            {source === "deepseek" ? "✶ deepseek v3" : "✶ local mock"}
           </div>
         )}
       </div>

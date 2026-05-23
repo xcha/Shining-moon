@@ -29,6 +29,7 @@ type WindowWithSR = typeof window & {
 
 let recRef: SR | null = null;
 let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+let genAbort: AbortController | null = null;
 
 const detectSupport = (): boolean | null => {
   if (typeof window === "undefined") return null;
@@ -45,6 +46,8 @@ interface WorkspaceState {
   outputs: Partial<Record<TemplateId, string>>;
   copied: boolean;
   supported: boolean | null;
+  generating: TemplateId | null;
+  source: "local" | "deepseek" | null;
 
   initSupport: () => void;
   setFinalText: (v: string) => void;
@@ -52,109 +55,195 @@ interface WorkspaceState {
   stopRecording: () => void;
   selectTab: (id: TemplateId) => void;
   regenerate: () => void;
+  cancelGenerate: () => void;
   reset: () => void;
   copyOutput: () => Promise<void>;
 }
 
-export const useWorkspace = create<WorkspaceState>((set, get) => ({
-  recState: "idle",
-  errorMsg: "",
-  finalText: "",
-  interimText: "",
-  activeTab: "meeting",
-  outputs: {},
-  copied: false,
-  supported: null,
+const TRANSCRIPT = (s: WorkspaceState) =>
+  s.finalText.trim() || (s.finalText + " " + s.interimText).trim();
 
-  initSupport: () => {
-    if (get().supported !== null) return;
-    set({ supported: detectSupport() });
-  },
-
-  setFinalText: (v) => set({ finalText: v }),
-
-  startRecording: () => {
-    const w = window as WindowWithSR;
-    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) {
-      set({
-        errorMsg: "此浏览器不支持 Web Speech API,请用 Chrome/Edge 打开。",
-        recState: "error",
-      });
-      return;
-    }
-    const rec = new Ctor();
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.lang = "zh-CN";
-    let finalAcc = get().finalText;
-    rec.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        const t = r[0].transcript;
-        if (r.isFinal) finalAcc += t;
-        else interim += t;
-      }
-      set({ finalText: finalAcc, interimText: interim });
-    };
-    rec.onerror = (e) => {
-      set({ errorMsg: `识别异常 — ${e.error}`, recState: "error" });
-    };
-    rec.onend = () => {
-      set((s) => ({
-        interimText: "",
-        recState: s.recState === "recording" ? "idle" : s.recState,
-      }));
-    };
-    recRef = rec;
-    set({ errorMsg: "", outputs: {}, recState: "recording" });
-    rec.start();
-  },
-
-  stopRecording: () => {
-    recRef?.stop();
-    set({ recState: "idle" });
-  },
-
-  selectTab: (id) => {
-    const { outputs, finalText, interimText } = get();
-    const transcript = finalText.trim() || (finalText + " " + interimText).trim();
-    set({ activeTab: id, copied: false });
-    if (outputs[id]) return;
-    const out = generateTemplate(id, transcript);
-    set((s) => ({ outputs: { ...s.outputs, [id]: out } }));
-  },
-
-  regenerate: () => {
-    const { activeTab, finalText, interimText } = get();
-    const transcript = finalText.trim() || (finalText + " " + interimText).trim();
-    const out = generateTemplate(activeTab, transcript);
-    set((s) => ({ outputs: { ...s.outputs, [activeTab]: out }, copied: false }));
-  },
-
-  reset: () => {
-    recRef?.abort();
-    set({
-      recState: "idle",
+export const useWorkspace = create<WorkspaceState>((set, get) => {
+  const stream = async (id: TemplateId, transcript: string) => {
+    if (!transcript) return;
+    if (genAbort) genAbort.abort();
+    const ac = new AbortController();
+    genAbort = ac;
+    set((s) => ({
+      generating: id,
+      outputs: { ...s.outputs, [id]: "" },
+      source: null,
       errorMsg: "",
-      finalText: "",
-      interimText: "",
-      outputs: {},
-      copied: false,
-    });
-  },
+    }));
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ template: id, transcript }),
+        signal: ac.signal,
+      });
+      if (!res.ok || !res.body) {
+        throw new Error(`生成失败 ${res.status}`);
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let acc = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let bIdx;
+        while ((bIdx = buf.indexOf("\n\n")) >= 0) {
+          const block = buf.slice(0, bIdx);
+          buf = buf.slice(bIdx + 2);
+          let event = "message";
+          let data = "";
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event:")) event = line.slice(6).trim();
+            else if (line.startsWith("data:")) data += line.slice(5).trim();
+          }
+          if (!data) continue;
+          try {
+            const json = JSON.parse(data);
+            if (event === "delta" && typeof json.text === "string") {
+              acc += json.text;
+              set((s) => ({ outputs: { ...s.outputs, [id]: acc } }));
+            } else if (event === "source") {
+              set({ source: json.source });
+            } else if (event === "error") {
+              throw new Error(String(json.message || "生成异常"));
+            }
+          } catch (e) {
+            if (event === "error") throw e;
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as Error).name === "AbortError") {
+        // user cancelled — keep partial output
+      } else {
+        const msg = err instanceof Error ? err.message : String(err);
+        set((s) => ({
+          errorMsg: `生成异常 — ${msg}`,
+          outputs: s.outputs[id]?.length
+            ? s.outputs
+            : { ...s.outputs, [id]: generateTemplate(id, transcript) },
+          source: "local",
+        }));
+      }
+    } finally {
+      if (genAbort === ac) genAbort = null;
+      set((s) => ({ generating: s.generating === id ? null : s.generating }));
+    }
+  };
 
-  copyOutput: async () => {
-    const { outputs, activeTab } = get();
-    const text = outputs[activeTab];
-    if (!text) return;
-    await navigator.clipboard.writeText(text);
-    set({ copied: true });
-    if (copyResetTimer) clearTimeout(copyResetTimer);
-    copyResetTimer = setTimeout(() => set({ copied: false }), 1600);
-  },
-}));
+  return {
+    recState: "idle",
+    errorMsg: "",
+    finalText: "",
+    interimText: "",
+    activeTab: "meeting",
+    outputs: {},
+    copied: false,
+    supported: null,
+    generating: null,
+    source: null,
 
-export const selectFullTranscript = (s: WorkspaceState) =>
-  (s.finalText + " " + s.interimText).trim();
+    initSupport: () => {
+      if (get().supported !== null) return;
+      set({ supported: detectSupport() });
+    },
+
+    setFinalText: (v) => set({ finalText: v }),
+
+    startRecording: () => {
+      const w = window as WindowWithSR;
+      const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+      if (!Ctor) {
+        set({
+          errorMsg: "此浏览器不支持 Web Speech API,请用 Chrome/Edge 打开。",
+          recState: "error",
+        });
+        return;
+      }
+      const rec = new Ctor();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "zh-CN";
+      let finalAcc = get().finalText;
+      rec.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          const t = r[0].transcript;
+          if (r.isFinal) finalAcc += t;
+          else interim += t;
+        }
+        set({ finalText: finalAcc, interimText: interim });
+      };
+      rec.onerror = (e) => {
+        set({ errorMsg: `识别异常 — ${e.error}`, recState: "error" });
+      };
+      rec.onend = () => {
+        set((s) => ({
+          interimText: "",
+          recState: s.recState === "recording" ? "idle" : s.recState,
+        }));
+      };
+      recRef = rec;
+      set({ errorMsg: "", outputs: {}, recState: "recording" });
+      rec.start();
+    },
+
+    stopRecording: () => {
+      recRef?.stop();
+      set({ recState: "idle" });
+    },
+
+    selectTab: (id) => {
+      const t = TRANSCRIPT(get());
+      set({ activeTab: id, copied: false });
+      if (get().outputs[id]) return;
+      void stream(id, t);
+    },
+
+    regenerate: () => {
+      const { activeTab } = get();
+      const t = TRANSCRIPT(get());
+      set({ copied: false });
+      void stream(activeTab, t);
+    },
+
+    cancelGenerate: () => {
+      genAbort?.abort();
+    },
+
+    reset: () => {
+      genAbort?.abort();
+      recRef?.abort();
+      set({
+        recState: "idle",
+        errorMsg: "",
+        finalText: "",
+        interimText: "",
+        outputs: {},
+        copied: false,
+        generating: null,
+        source: null,
+      });
+    },
+
+    copyOutput: async () => {
+      const { outputs, activeTab } = get();
+      const text = outputs[activeTab];
+      if (!text) return;
+      await navigator.clipboard.writeText(text);
+      set({ copied: true });
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => set({ copied: false }), 1600);
+    },
+  };
+});
+
+export const selectFullTranscript = TRANSCRIPT;

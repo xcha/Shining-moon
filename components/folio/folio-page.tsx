@@ -31,7 +31,7 @@ export function FolioPage({
   );
   const source = useWorkspace((s) => s.source);
   const cited = useWorkspace((s) => s.cited[tpl.id]);
-  const isGenerating = generating === tpl.id;
+  const isGenerating = generating.includes(tpl.id);
   const isEditing = editingFor === tpl.id;
   const busy = isGenerating || isEditing;
 

@@ -10,6 +10,7 @@ import { FolioPage } from "@/components/folio/folio-page";
 import { FOLIO_LABELS } from "@/components/folio/constants";
 import { ArchivePanel } from "@/components/folio/archive-panel";
 import { ColophonBar } from "@/components/folio/colophon-bar";
+import { CandidateStrip } from "@/components/folio/candidate-strip";
 
 export default function Workspace() {
   const initSupport = useWorkspace((s) => s.initSupport);
@@ -38,6 +39,8 @@ export default function Workspace() {
         />
 
         <RecordPanel />
+
+        <CandidateStrip />
 
         <div className="mt-14 grid lg:grid-cols-[320px_1fr] gap-10">
           <TableOfContents

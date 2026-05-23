@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { type TemplateId, generateTemplate } from "./templates";
+import { type TemplateId, TEMPLATES, generateTemplate } from "./templates";
 import { startXunfeiAsr, type AsrHandle } from "./asr/xunfei-client";
 import { estimateCost } from "./cost";
 
@@ -42,9 +42,12 @@ let recRef: SR | null = null;
 let asrRef: AsrHandle | null = null;
 let editRecRef: SR | null = null;
 let editAsrRef: AsrHandle | null = null;
+let correctRecRef: SR | null = null;
+let correctAsrRef: AsrHandle | null = null;
 let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
-let genAbort: AbortController | null = null;
+const genAborts = new Map<TemplateId, AbortController>();
 let editAbort: AbortController | null = null;
+let correctAbort: AbortController | null = null;
 
 const detectSupport = (): boolean | null => {
   if (typeof window === "undefined") return null;
@@ -62,7 +65,7 @@ interface WorkspaceState {
   copied: boolean;
   supported: boolean | null;
   engine: AsrEngine;
-  generating: TemplateId | null;
+  generating: TemplateId[];
   source: "local" | "deepseek" | null;
   cited: Partial<Record<TemplateId, CitedDoc[]>>;
 
@@ -83,11 +86,22 @@ interface WorkspaceState {
   archiveLoading: boolean;
   archiveError: string;
 
+  candidatesOpen: boolean;
+  candidateGuess: TemplateId | null;
+  transcriptHistory: string[];
+  correcting: boolean;
+  correctError: string;
+  correctDraft: string;
+  correctInterim: string;
+  correctRecState: RecState;
+
   initSupport: () => void;
   setFinalText: (v: string) => void;
   startRecording: () => Promise<void>;
   stopRecording: () => void;
   selectTab: (id: TemplateId) => void;
+  pickCandidate: (id: TemplateId) => void;
+  dismissCandidates: () => void;
   regenerate: () => void;
   cancelGenerate: () => void;
   reset: () => void;
@@ -104,6 +118,11 @@ interface WorkspaceState {
   ) => Promise<void>;
   deleteArchive: (id: number) => Promise<void>;
   setArchiveOpen: (v: boolean) => void;
+  correctTranscript: (instruction: string) => Promise<void>;
+  undoCorrection: () => void;
+  setCorrectDraft: (v: string) => void;
+  startCorrectDictation: () => Promise<void>;
+  stopCorrectDictation: () => void;
 }
 
 const TRANSCRIPT = (s: WorkspaceState) =>
@@ -212,13 +231,13 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
   const stream = async (id: TemplateId, transcript: string) => {
     if (!transcript) return;
-    if (genAbort) genAbort.abort();
+    genAborts.get(id)?.abort();
     const ac = new AbortController();
-    genAbort = ac;
+    genAborts.set(id, ac);
     const startedAt = performance.now();
     let firstTokenAt: number | null = null;
     set((s) => ({
-      generating: id,
+      generating: s.generating.includes(id) ? s.generating : [...s.generating, id],
       outputs: { ...s.outputs, [id]: "" },
       cited: { ...s.cited, [id]: [] },
       source: null,
@@ -297,8 +316,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         }));
       }
     } finally {
-      if (genAbort === ac) genAbort = null;
-      set((s) => ({ generating: s.generating === id ? null : s.generating }));
+      genAborts.delete(id);
+      set((s) => ({ generating: s.generating.filter((x) => x !== id) }));
     }
   };
 
@@ -312,7 +331,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     copied: false,
     supported: null,
     engine: null,
-    generating: null,
+    generating: [],
     source: null,
     cited: {},
     outputHistory: {},
@@ -329,6 +348,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     metricsCost: 0,
     metricsLatency: null,
     metricsRagChunks: 0,
+    candidatesOpen: false,
+    candidateGuess: null,
+    transcriptHistory: [],
+    correcting: false,
+    correctError: "",
+    correctDraft: "",
+    correctInterim: "",
+    correctRecState: "idle",
 
     initSupport: () => {
       if (get().supported !== null) return;
@@ -447,13 +474,34 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       }
       recRef?.stop();
       set({ recState: "idle" });
+
+      const t = TRANSCRIPT(get());
+      if (!t) return;
+      set({ candidatesOpen: true });
+      for (const tpl of TEMPLATES) {
+        if (get().outputs[tpl.id]) continue;
+        void stream(tpl.id, t);
+      }
     },
 
     selectTab: (id) => {
       const t = TRANSCRIPT(get());
       set({ activeTab: id, copied: false });
-      if (get().outputs[id]) return;
+      if (get().outputs[id] !== undefined) return;
       void stream(id, t);
+    },
+
+    pickCandidate: (id) => {
+      genAborts.forEach((ac, key) => {
+        if (key !== id) ac.abort();
+      });
+      set({ activeTab: id, candidatesOpen: false, copied: false });
+    },
+
+    dismissCandidates: () => {
+      genAborts.forEach((ac) => ac.abort());
+      genAborts.clear();
+      set({ candidatesOpen: false });
     },
 
     regenerate: () => {
@@ -464,12 +512,15 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     },
 
     cancelGenerate: () => {
-      genAbort?.abort();
+      genAborts.forEach((ac) => ac.abort());
+      genAborts.clear();
     },
 
     reset: () => {
-      genAbort?.abort();
+      genAborts.forEach((ac) => ac.abort());
+      genAborts.clear();
       editAbort?.abort();
+      correctAbort?.abort();
       asrRef?.abort();
       asrRef = null;
       editAsrRef?.abort();
@@ -484,7 +535,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         interimText: "",
         outputs: {},
         copied: false,
-        generating: null,
+        generating: [],
         source: null,
         cited: {},
         outputHistory: {},
@@ -496,6 +547,11 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         metricsCost: 0,
         metricsLatency: null,
         metricsRagChunks: 0,
+        candidatesOpen: false,
+        candidateGuess: null,
+        transcriptHistory: [],
+        correcting: false,
+        correctError: "",
       });
     },
 
@@ -663,6 +719,140 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       } catch (err) {
         set({ archiveError: `删除失败 — ${(err as Error).message}` });
       }
+    },
+
+    correctTranscript: async (instruction) => {
+      const text = TRANSCRIPT(get());
+      const cmd = instruction.trim();
+      if (!text || !cmd) return;
+      correctAbort?.abort();
+      const ac = new AbortController();
+      correctAbort = ac;
+      set((s) => ({
+        correcting: true,
+        correctError: "",
+        transcriptHistory: [...s.transcriptHistory, text],
+      }));
+      try {
+        const r = await fetch("/api/correct-transcript", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript: text, instruction: cmd }),
+          signal: ac.signal,
+        });
+        if (!r.ok) throw new Error(`改正失败 ${r.status}`);
+        const j = (await r.json()) as { transcript: string; usage?: { promptTokens: number; outputTokens: number } };
+        if (typeof j.transcript !== "string" || !j.transcript.trim()) {
+          throw new Error("改正返回为空");
+        }
+        set({ finalText: j.transcript, interimText: "" });
+        if (j.usage) {
+          const inc = estimateCost({
+            promptTokens: Number(j.usage.promptTokens) || 0,
+            outputTokens: Number(j.usage.outputTokens) || 0,
+          });
+          set((s) => ({ metricsCost: s.metricsCost + inc }));
+        }
+      } catch (err) {
+        if ((err as Error).name === "AbortError") {
+          set((s) => ({
+            transcriptHistory: s.transcriptHistory.slice(0, -1),
+          }));
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          set((s) => ({
+            correctError: `改正失败 — ${msg}`,
+            transcriptHistory: s.transcriptHistory.slice(0, -1),
+          }));
+        }
+      } finally {
+        if (correctAbort === ac) correctAbort = null;
+        set({ correcting: false });
+      }
+    },
+
+    undoCorrection: () => {
+      const { transcriptHistory } = get();
+      if (!transcriptHistory.length) return;
+      const prev = transcriptHistory[transcriptHistory.length - 1];
+      set((s) => ({
+        finalText: prev,
+        interimText: "",
+        transcriptHistory: s.transcriptHistory.slice(0, -1),
+        correctError: "",
+      }));
+    },
+
+    setCorrectDraft: (v) => set({ correctDraft: v }),
+
+    startCorrectDictation: async () => {
+      set({ correctError: "", correctRecState: "recording" });
+      let acc = get().correctDraft;
+      const handle = await startXunfeiAsr({
+        onInterim: (t) => set({ correctInterim: t }),
+        onFinal: (t) => {
+          acc += t;
+          set({ correctDraft: acc, correctInterim: "" });
+        },
+        onError: (msg) =>
+          set({ correctError: msg, correctRecState: "error" }),
+        onEnd: () =>
+          set((s) => ({
+            correctInterim: "",
+            correctRecState:
+              s.correctRecState === "recording" ? "idle" : s.correctRecState,
+          })),
+      });
+      if (handle) {
+        correctAsrRef = handle;
+        return;
+      }
+      const w = window as WindowWithSR;
+      const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+      if (!Ctor) {
+        set({
+          correctError: "此浏览器不支持 Web Speech API",
+          correctRecState: "error",
+        });
+        return;
+      }
+      const rec = new Ctor();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "zh-CN";
+      rec.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          const t = r[0].transcript;
+          if (r.isFinal) acc += t;
+          else interim += t;
+        }
+        set({ correctDraft: acc, correctInterim: interim });
+      };
+      rec.onerror = (e) =>
+        set({
+          correctError: `识别异常 — ${e.error}`,
+          correctRecState: "error",
+        });
+      rec.onend = () =>
+        set((s) => ({
+          correctInterim: "",
+          correctRecState:
+            s.correctRecState === "recording" ? "idle" : s.correctRecState,
+        }));
+      correctRecRef = rec;
+      rec.start();
+    },
+
+    stopCorrectDictation: () => {
+      if (correctAsrRef) {
+        correctAsrRef.stop();
+        correctAsrRef = null;
+      }
+      correctRecRef?.stop();
+      correctRecRef = null;
+      set({ correctRecState: "idle" });
     },
   };
 });

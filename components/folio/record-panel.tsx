@@ -4,6 +4,7 @@ import { Mic, Square, RotateCcw } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-store";
+import { CorrectBar } from "./correct-bar";
 
 export function RecordPanel() {
   const recState = useWorkspace((s) => s.recState);
@@ -91,6 +92,7 @@ export function RecordPanel() {
           />
         </div>
       </div>
+      <CorrectBar />
     </section>
   );
 }

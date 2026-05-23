@@ -4,6 +4,14 @@ import { create } from "zustand";
 import { type TemplateId, TEMPLATES, generateTemplate } from "./templates";
 import { startXunfeiAsr, type AsrHandle } from "./asr/xunfei-client";
 import { estimateCost } from "./cost";
+import {
+  type TermLock,
+  applyTermLocks,
+  loadTermLocks,
+  saveTermLocks,
+  DEFAULT_LOCKS,
+} from "./term-lock";
+import { splitInstruction } from "./instruction-split";
 
 type RecState = "idle" | "recording" | "error";
 type AsrEngine = "xunfei" | "browser" | null;
@@ -95,6 +103,14 @@ interface WorkspaceState {
   correctInterim: string;
   correctRecState: RecState;
 
+  termLocks: TermLock[];
+  termLocksOpen: boolean;
+  termLockHits: number;
+
+  detectedInstruction: string | null;
+  dismissDetectedInstruction: () => void;
+  applyDetectedInstruction: () => void;
+
   initSupport: () => void;
   setFinalText: (v: string) => void;
   startRecording: () => Promise<void>;
@@ -123,6 +139,13 @@ interface WorkspaceState {
   setCorrectDraft: (v: string) => void;
   startCorrectDictation: () => Promise<void>;
   stopCorrectDictation: () => void;
+
+  setTermLocksOpen: (v: boolean) => void;
+  addTermLock: (lock: TermLock) => void;
+  updateTermLock: (idx: number, lock: TermLock) => void;
+  removeTermLock: (idx: number) => void;
+  resetTermLocks: () => void;
+  applyTermLocksNow: () => void;
 }
 
 const TRANSCRIPT = (s: WorkspaceState) =>
@@ -356,11 +379,15 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     correctDraft: "",
     correctInterim: "",
     correctRecState: "idle",
+    termLocks: DEFAULT_LOCKS,
+    termLocksOpen: false,
+    termLockHits: 0,
+    detectedInstruction: null,
 
     initSupport: () => {
       if (get().supported !== null) return;
       const browserOk = detectSupport();
-      set({ supported: browserOk });
+      set({ supported: browserOk, termLocks: loadTermLocks() });
       void fetch("/api/asr/sign", { cache: "no-store" })
         .then((r) => r.json())
         .then((j: { enabled?: boolean }) => {
@@ -394,7 +421,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
           for (let i = e.resultIndex; i < e.results.length; i++) {
             const r = e.results[i];
             const t = r[0].transcript;
-            if (r.isFinal) finalAcc += t;
+            if (r.isFinal) finalAcc += applyTermLocks(t, get().termLocks);
             else interim += t;
           }
           set({ finalText: finalAcc, interimText: interim });
@@ -431,7 +458,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
             clearTimeout(fallbackTimer);
             fallbackTimer = null;
           }
-          finalAcc += t;
+          const locked = applyTermLocks(t, get().termLocks);
+          finalAcc += locked;
           set({ finalText: finalAcc, interimText: "" });
         },
         onError: (msg) => {
@@ -477,10 +505,16 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
       const t = TRANSCRIPT(get());
       if (!t) return;
-      set({ candidatesOpen: true });
+      const split = splitInstruction(t);
+      const body = split.body || t;
+      set({
+        candidatesOpen: true,
+        candidateGuess: split.templateHint,
+        detectedInstruction: split.instruction,
+      });
       for (const tpl of TEMPLATES) {
         if (get().outputs[tpl.id]) continue;
-        void stream(tpl.id, t);
+        void stream(tpl.id, body);
       }
     },
 
@@ -552,6 +586,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
         transcriptHistory: [],
         correcting: false,
         correctError: "",
+        detectedInstruction: null,
       });
     },
 
@@ -853,6 +888,54 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       correctRecRef?.stop();
       correctRecRef = null;
       set({ correctRecState: "idle" });
+    },
+
+    setTermLocksOpen: (v) => set({ termLocksOpen: v }),
+
+    addTermLock: (lock) => {
+      const next = [...get().termLocks, lock];
+      saveTermLocks(next);
+      set({ termLocks: next });
+    },
+
+    updateTermLock: (idx, lock) => {
+      const next = get().termLocks.map((x, i) => (i === idx ? lock : x));
+      saveTermLocks(next);
+      set({ termLocks: next });
+    },
+
+    removeTermLock: (idx) => {
+      const next = get().termLocks.filter((_, i) => i !== idx);
+      saveTermLocks(next);
+      set({ termLocks: next });
+    },
+
+    resetTermLocks: () => {
+      saveTermLocks(DEFAULT_LOCKS);
+      set({ termLocks: DEFAULT_LOCKS });
+    },
+
+    applyTermLocksNow: () => {
+      const { finalText, termLocks, transcriptHistory } = get();
+      if (!finalText) return;
+      const next = applyTermLocks(finalText, termLocks);
+      if (next === finalText) return;
+      set({
+        finalText: next,
+        transcriptHistory: [...transcriptHistory, finalText],
+        termLockHits: (get().termLockHits || 0) + 1,
+      });
+    },
+
+    dismissDetectedInstruction: () => set({ detectedInstruction: null }),
+
+    applyDetectedInstruction: () => {
+      const { detectedInstruction, outputs, activeTab } = get();
+      if (!detectedInstruction) return;
+      const current = outputs[activeTab];
+      set({ detectedInstruction: null });
+      if (!current) return;
+      void editStream(activeTab, current, detectedInstruction);
     },
   };
 });

@@ -11,6 +11,7 @@ import { FOLIO_LABELS } from "@/components/folio/constants";
 import { ArchivePanel } from "@/components/folio/archive-panel";
 import { ColophonBar } from "@/components/folio/colophon-bar";
 import { CandidateStrip } from "@/components/folio/candidate-strip";
+import { TermLockPanel } from "@/components/folio/term-lock-panel";
 
 export default function Workspace() {
   const initSupport = useWorkspace((s) => s.initSupport);
@@ -65,6 +66,7 @@ export default function Workspace() {
       </div>
 
       <ArchivePanel />
+      <TermLockPanel />
       <ColophonBar />
     </div>
   );

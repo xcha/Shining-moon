@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-store";
 import { CorrectBar } from "./correct-bar";
+import { InstructionStrip } from "./instruction-strip";
 
 export function RecordPanel() {
   const recState = useWorkspace((s) => s.recState);
@@ -92,7 +93,10 @@ export function RecordPanel() {
           />
         </div>
       </div>
-      <CorrectBar />
+      <div className="lg:col-span-2 lg:col-start-1">
+        <InstructionStrip />
+        <CorrectBar />
+      </div>
     </section>
   );
 }

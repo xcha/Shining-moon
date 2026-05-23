@@ -3,9 +3,16 @@
 import { Copy, Check, RotateCcw, Square, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditBar } from "@/components/folio/edit-bar";
+import { FolioMarkdown } from "@/components/folio/folio-markdown";
 import type { Template, TemplateId } from "@/lib/templates";
 import { useWorkspace } from "@/lib/workspace-store";
 import { cn } from "@/lib/utils";
+
+const MARKDOWN_TEMPLATES: ReadonlySet<TemplateId> = new Set([
+  "meeting",
+  "weekly",
+  "proposal",
+]);
 
 export function FolioPage({
   label,
@@ -89,12 +96,21 @@ export function FolioPage({
 
       <div className="px-8 py-8 min-h-[460px] relative">
         {output ? (
-          <pre className="whitespace-pre-wrap font-serif text-[16px] leading-loose text-parchment">
-            {output}
-            {busy && (
-              <span className="inline-block w-[8px] h-[18px] mb-[-3px] ml-[2px] bg-bronze ink-blink align-baseline" />
-            )}
-          </pre>
+          MARKDOWN_TEMPLATES.has(tpl.id) ? (
+            <div className="relative">
+              <FolioMarkdown text={output} />
+              {busy && (
+                <span className="inline-block w-[8px] h-[18px] mb-[-3px] ml-[2px] bg-bronze ink-blink align-baseline" />
+              )}
+            </div>
+          ) : (
+            <pre className="whitespace-pre-wrap font-serif text-[16px] leading-loose text-parchment">
+              {output}
+              {busy && (
+                <span className="inline-block w-[8px] h-[18px] mb-[-3px] ml-[2px] bg-bronze ink-blink align-baseline" />
+              )}
+            </pre>
+          )
         ) : isGenerating ? (
           <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-4">
             <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-bronze">

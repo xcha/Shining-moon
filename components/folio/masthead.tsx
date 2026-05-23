@@ -37,7 +37,7 @@ export function FolioMasthead({
             className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"
             aria-label="打开档案库"
           >
-            <BookMarked className="w-3 h-3" /> ARCHIVUM
+            <BookMarked className="w-3 h-3" /> 文档库
           </button>
         </div>
       </div>

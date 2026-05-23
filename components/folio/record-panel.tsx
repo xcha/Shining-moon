@@ -37,7 +37,7 @@ export function RecordPanel() {
               recording
                 ? "bg-bronze border-bronze text-ink-deep shadow-[0_0_40px_-8px_var(--bronze-glow)]"
                 : "bg-transparent border-bronze/70 text-bronze hover:bg-bronze hover:text-ink-deep",
-              supported === false && "opacity-40 cursor-not-allowed"
+              supported === false && "opacity-40 cursor-not-allowed",
             )}
           >
             {recording ? (
@@ -48,19 +48,19 @@ export function RecordPanel() {
           </button>
         </div>
         <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-parchment-faint text-center lg:text-left">
-          {recording ? "Recording · 中文输入中" : "Press · 启录"}
+          {recording ? "Recording · 中文输入中" : "Press · 开始录音"}
         </div>
         <button
           onClick={reset}
           className="font-mono text-[10px] uppercase tracking-[0.28em] text-parchment-faint hover:text-bronze inline-flex items-center gap-2 transition"
         >
-          <RotateCcw className="w-3 h-3" /> Erase
+          <RotateCcw className="w-3 h-3" /> 清除文档
         </button>
       </div>
 
       <div className="border border-rule bg-ink-soft/30 relative">
         <div className="absolute -top-2.5 left-6 px-2 bg-ink font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
-          Transcriptio
+          转录{" "}
         </div>
 
         <div className="p-6 min-h-[180px] font-serif text-[17px] leading-[2] text-parchment">
@@ -70,7 +70,7 @@ export function RecordPanel() {
           )}
           {!finalText && !interimText && (
             <span className="text-parchment-faint italic">
-              按下中央铜环,以中文徐徐道来。文字将如墨落纸,在此处实时显现。亦可径自于下方键入。
+              点击左侧按钮开始录音
             </span>
           )}
         </div>
@@ -85,7 +85,7 @@ export function RecordPanel() {
           <Textarea
             value={finalText}
             onChange={(e) => setFinalText(e.target.value)}
-            placeholder="或于此处径自键入文字…"
+            placeholder="在这里输入文字"
             className="border-0 bg-transparent min-h-[88px] focus:border-0"
             rows={3}
           />

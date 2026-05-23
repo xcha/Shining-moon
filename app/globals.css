@@ -1,29 +1,103 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0d141d;
+  --ink-deep: #070b11;
+  --ink-soft: #131c27;
+  --parchment: #f5ecd9;
+  --parchment-muted: #cfc3a8;
+  --parchment-faint: #8a8067;
+  --bronze: #b8895a;
+  --bronze-glow: #d9a978;
+  --rule: #2a3645;
+  --rule-soft: #1a242f;
+  --crimson: #a4413c;
+
+  --background: var(--ink);
+  --foreground: var(--parchment);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-brand: #6366f1;
-  --color-brand-soft: #eef2ff;
-  --color-brand-strong: #4338ca;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--ink-soft);
+  --color-card-foreground: var(--parchment);
+  --color-popover: var(--ink-soft);
+  --color-popover-foreground: var(--parchment);
+  --color-primary: var(--bronze);
+  --color-primary-foreground: var(--ink-deep);
+  --color-secondary: var(--ink-soft);
+  --color-secondary-foreground: var(--parchment);
+  --color-muted: var(--ink-soft);
+  --color-muted-foreground: var(--parchment-faint);
+  --color-accent: var(--bronze);
+  --color-accent-foreground: var(--ink-deep);
+  --color-destructive: var(--crimson);
+  --color-destructive-foreground: var(--parchment);
+  --color-border: var(--rule);
+  --color-input: var(--rule);
+  --color-ring: var(--bronze);
+
+  --color-ink: var(--ink);
+  --color-ink-deep: var(--ink-deep);
+  --color-ink-soft: var(--ink-soft);
+  --color-parchment: var(--parchment);
+  --color-parchment-muted: var(--parchment-muted);
+  --color-parchment-faint: var(--parchment-faint);
+  --color-bronze: var(--bronze);
+  --color-bronze-glow: var(--bronze-glow);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+
+  --font-display: var(--font-fraunces), "Source Han Serif SC", "Noto Serif CJK SC", serif;
+  --font-serif: var(--font-noto-serif-sc), "Source Han Serif SC", "Noto Serif CJK SC", serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --radius: 0px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: var(--font-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--bronze);
+    color: var(--ink-deep);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.paper-grain {
+  background-image:
+    radial-gradient(circle at 88% 6%, rgba(217,169,120,0.12) 0%, rgba(217,169,120,0.04) 28%, transparent 55%),
+    radial-gradient(circle at 12% 92%, rgba(184,137,90,0.06) 0%, transparent 40%);
 }
+
+.paper-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 1 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  z-index: 0;
+}
+
+.rule-center {
+  background: linear-gradient(90deg, transparent 0%, var(--rule) 18%, var(--bronze) 50%, var(--rule) 82%, transparent 100%);
+}
+
+@keyframes halo-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.18); opacity: 0.18; }
+}
+.halo-pulse { animation: halo-pulse 2.4s ease-in-out infinite; }
+
+@keyframes ink-blink {
+  0%, 60%, 100% { opacity: 1; }
+  30% { opacity: 0.25; }
+}
+.ink-blink { animation: ink-blink 1.4s ease-in-out infinite; }

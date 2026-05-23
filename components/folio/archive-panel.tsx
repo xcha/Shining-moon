@@ -51,7 +51,7 @@ export function ArchivePanel() {
         className="w-full max-w-3xl border border-rule bg-ink relative"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute -top-2.5 left-6 px-2 bg-ink font-mono text-[10px] uppercase tracking-[0.32em] text-bronze">
+        <div className="absolute -top-2.5 left-6 px-2 bg-ink font-mono text-[12px] uppercase tracking-[0.32em] text-bronze">
           Archivum · 文档库
         </div>
         <button
@@ -71,7 +71,7 @@ export function ArchivePanel() {
           </p>
 
           {!enabled && (
-            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.28em] text-destructive">
+            <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.28em] text-destructive">
               RAG 未配置 · 请在 .env.local 设置 DATABASE_URL 与 VOYAGE_API_KEY
             </p>
           )}
@@ -83,7 +83,7 @@ export function ArchivePanel() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="文档标题(可留空)"
               disabled={!enabled || busy}
-              className="border border-rule bg-transparent px-3 py-2 font-serif text-sm text-parchment placeholder:text-parchment-faint focus:outline-none focus:border-bronze"
+              className="border border-rule bg-transparent px-3 py-2 font-serif text-base text-parchment placeholder:text-parchment-faint focus:outline-none focus:border-bronze"
             />
             <Textarea
               value={text}
@@ -98,17 +98,17 @@ export function ArchivePanel() {
                 onClick={onUploadText}
                 disabled={!enabled || busy || !text.trim()}
               >
-                <Upload className="w-3 h-3" /> 入库
+                <Upload className="w-4 h-4" /> 入库
               </Button>
               <label
                 className={
-                  "inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-parchment-muted " +
+                  "inline-flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.22em] text-parchment-muted " +
                   (enabled && !busy
                     ? "cursor-pointer hover:text-bronze"
                     : "opacity-40 cursor-not-allowed")
                 }
               >
-                <FileText className="w-3 h-3" /> 或上传 .txt / .md
+                <FileText className="w-4 h-4" /> 或上传 .txt / .md
                 <input
                   type="file"
                   accept=".txt,.md,text/plain,text/markdown"
@@ -123,7 +123,7 @@ export function ArchivePanel() {
               </label>
             </div>
             {errorMsg && (
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-destructive">
+              <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-destructive">
                 {errorMsg}
               </p>
             )}
@@ -131,7 +131,7 @@ export function ArchivePanel() {
         </div>
 
         <div className="px-8 py-6 max-h-[40vh] overflow-y-auto">
-          <div className="font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint mb-3">
+          <div className="font-mono text-[12px] uppercase tracking-[0.32em] text-parchment-faint mb-3">
             已收 · {docs.length} 卷
           </div>
           {loading ? (
@@ -151,7 +151,7 @@ export function ArchivePanel() {
                     <div className="font-serif text-sm text-parchment truncate">
                       {d.title}
                     </div>
-                    <div className="font-mono text-[9px] uppercase tracking-[0.28em] text-parchment-faint mt-0.5">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.28em] text-parchment-faint mt-0.5">
                       {d.chunks} 段 · {new Date(d.createdAt).toLocaleString("zh-CN")}
                     </div>
                   </div>
@@ -160,7 +160,7 @@ export function ArchivePanel() {
                     aria-label="删除"
                     className="text-parchment-faint hover:text-destructive"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4.5 h-4.5" />
                   </button>
                 </li>
               ))}

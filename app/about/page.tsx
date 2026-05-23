@@ -10,9 +10,9 @@ export default function AboutPage() {
                 <header className="border-y border-rule py-6">
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-muted hover:text-bronze transition-colors"
+                        className="inline-flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.32em] text-parchment-muted hover:text-bronze transition-colors"
                     >
-                        <ArrowLeft className="w-3 h-3" /> 返回工作台
+                        <ArrowLeft className="w-4 h-4" /> 返回工作台
                     </Link>
                 </header>
 
@@ -48,7 +48,7 @@ export default function AboutPage() {
                             },
                         ].map((item, i) => (
                             <div key={i} className="flex gap-6">
-                                <div className="flex-shrink-0 w-8 h-8 rounded-full border border-rule flex items-center justify-center font-mono text-xs text-parchment-faint">
+                                <div className="flex-shrink-0 w-10 h-10 rounded-full border border-rule flex items-center justify-center font-mono text-sm text-parchment-faint">
                                     {i + 1}
                                 </div>
                                 <div>
@@ -72,8 +72,8 @@ export default function AboutPage() {
                             ["pgvector", "向量检索"],
                         ].map(([name, desc]) => (
                             <div key={name} className="p-4 border border-rule">
-                                <h4 className="font-mono text-sm text-parchment mb-1">{name}</h4>
-                                <p className="font-serif text-xs text-parchment-muted">{desc}</p>
+                                <h4 className="font-mono text-base text-parchment mb-1">{name}</h4>
+                                <p className="font-serif text-sm text-parchment-muted">{desc}</p>
                             </div>
                         ))}
                     </div>
@@ -84,11 +84,11 @@ export default function AboutPage() {
                     <ul className="space-y-4">
                         <li className="flex gap-4">
                             <span className="text-bronze font-mono">→</span>
-                            <span className="font-serif text-parchment-muted">按住 <kbd className="font-mono bg-parchment/10 px-2 py-1 rounded text-xs">空格</kbd> 开始录音</span>
+                            <span className="font-serif text-parchment-muted">按住 <kbd className="font-mono bg-parchment/10 px-2 py-1 rounded text-sm">空格</kbd> 开始录音</span>
                         </li>
                         <li className="flex gap-4">
                             <span className="text-bronze font-mono">→</span>
-                            <span className="font-serif text-parchment-muted">松开 <kbd className="font-mono bg-parchment/10 px-2 py-1 rounded text-xs">空格</kbd> 停止录音</span>
+                            <span className="font-serif text-parchment-muted">松开 <kbd className="font-mono bg-parchment/10 px-2 py-1 rounded text-sm">空格</kbd> 停止录音</span>
                         </li>
                         <li className="flex gap-4">
                             <span className="text-bronze font-mono">→</span>
@@ -101,7 +101,7 @@ export default function AboutPage() {
                     </ul>
                 </section>
 
-                <footer className="mt-20 pt-8 border-t border-rule text-center font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
+                <footer className="mt-20 pt-8 border-t border-rule text-center font-mono text-[12px] uppercase tracking-[0.32em] text-parchment-faint">
                     说 一 句 话 · 落 成 五 体 文 章
                 </footer>
             </div>

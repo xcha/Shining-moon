@@ -9,6 +9,7 @@ import { TableOfContents } from "@/components/folio/toc";
 import { FolioPage } from "@/components/folio/folio-page";
 import { FOLIO_LABELS } from "@/components/folio/constants";
 import { ArchivePanel } from "@/components/folio/archive-panel";
+import { ColophonBar } from "@/components/folio/colophon-bar";
 
 export default function Workspace() {
   const initSupport = useWorkspace((s) => s.initSupport);
@@ -53,7 +54,7 @@ export default function Workspace() {
           />
         </div>
 
-        <footer className="mt-20 pt-8 border-t border-rule grid grid-cols-3 items-center font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
+        <footer className="mt-20 pt-8 pb-16 lg:pb-20 border-t border-rule grid grid-cols-3 items-center font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
           <div>Set in Fraunces · Noto Serif SC</div>
           <div className="text-center">— colophon —</div>
           <div className="text-right">语音输入法</div>
@@ -61,6 +62,7 @@ export default function Workspace() {
       </div>
 
       <ArchivePanel />
+      <ColophonBar />
     </div>
   );
 }

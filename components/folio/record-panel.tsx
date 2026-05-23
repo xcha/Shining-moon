@@ -70,7 +70,7 @@ export function RecordPanel() {
           )}
           {!finalText && !interimText && (
             <span className="text-parchment-faint italic">
-              点击左侧按钮开始录音
+              点击按钮开始录音
             </span>
           )}
         </div>

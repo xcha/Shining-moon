@@ -70,6 +70,7 @@ export async function POST(req: Request) {
           body: JSON.stringify({
             model: MODEL,
             stream: true,
+            stream_options: { include_usage: true },
             temperature: 0.4,
             messages: [
               {
@@ -97,6 +98,8 @@ export async function POST(req: Request) {
         const reader = upstream.body.getReader();
         const dec = new TextDecoder();
         let buf = "";
+        let promptTokens = 0;
+        let outputTokens = 0;
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
@@ -113,11 +116,18 @@ export async function POST(req: Request) {
               const delta: string | undefined =
                 json?.choices?.[0]?.delta?.content;
               if (delta) ctrl.enqueue(sse("delta", { text: delta }));
+              if (json?.usage) {
+                promptTokens = json.usage.prompt_tokens ?? promptTokens;
+                outputTokens = json.usage.completion_tokens ?? outputTokens;
+              }
             } catch {
               // skip malformed lines
             }
           }
         }
+        ctrl.enqueue(
+          sse("usage", { promptTokens, outputTokens })
+        );
         ctrl.enqueue(sse("done", { ok: true }));
         ctrl.close();
       } catch (err) {

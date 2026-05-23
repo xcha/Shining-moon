@@ -1,7 +1,8 @@
 "use client";
 
-import { Copy, Check, RotateCcw, Square } from "lucide-react";
+import { Copy, Check, RotateCcw, Square, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EditBar } from "@/components/folio/edit-bar";
 import type { Template, TemplateId } from "@/lib/templates";
 import { useWorkspace } from "@/lib/workspace-store";
 import { cn } from "@/lib/utils";
@@ -21,10 +22,18 @@ export function FolioPage({
   const copyOutput = useWorkspace((s) => s.copyOutput);
   const regenerate = useWorkspace((s) => s.regenerate);
   const cancelGenerate = useWorkspace((s) => s.cancelGenerate);
+  const cancelEditAction = useWorkspace((s) => s.cancelEdit);
   const generating = useWorkspace((s) => s.generating);
+  const editingFor = useWorkspace((s) => s.editingFor);
+  const undoEdit = useWorkspace((s) => s.undoEdit);
+  const historyDepth = useWorkspace(
+    (s) => (s.outputHistory[tpl.id] || []).length
+  );
   const source = useWorkspace((s) => s.source);
   const cited = useWorkspace((s) => s.cited[tpl.id]);
   const isGenerating = generating === tpl.id;
+  const isEditing = editingFor === tpl.id;
+  const busy = isGenerating || isEditing;
 
   return (
     <article className="border border-rule bg-ink-soft/40 relative">
@@ -42,13 +51,22 @@ export function FolioPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isGenerating ? (
-            <Button variant="destructive" size="sm" onClick={cancelGenerate}>
-              <Square className="w-3 h-3 fill-current" /> 终止
+          {isGenerating || isEditing ? (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={isEditing ? cancelEditAction : cancelGenerate}
+            >
+              <Square className="w-3 h-3 fill-current" /> {isEditing ? "中止改稿" : "终止"}
             </Button>
           ) : (
             output && (
               <>
+                {historyDepth > 0 && (
+                  <Button variant="ghost" size="sm" onClick={undoEdit}>
+                    <Undo2 className="w-3 h-3" /> 撤回 · {historyDepth}
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" onClick={regenerate}>
                   <RotateCcw className="w-3 h-3" /> 重拟
                 </Button>
@@ -73,7 +91,7 @@ export function FolioPage({
         {output ? (
           <pre className="whitespace-pre-wrap font-serif text-[16px] leading-loose text-parchment">
             {output}
-            {isGenerating && (
+            {busy && (
               <span className="inline-block w-[8px] h-[18px] mb-[-3px] ml-[2px] bg-bronze ink-blink align-baseline" />
             )}
           </pre>
@@ -129,6 +147,8 @@ export function FolioPage({
           </ul>
         </div>
       )}
+
+      <EditBar disabled={!output || isGenerating} />
     </article>
   );
 }

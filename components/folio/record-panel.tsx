@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, Square, RotateCcw, Save } from "lucide-react";
+import { Mic, Square, RotateCcw, Save, Info } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -56,6 +56,15 @@ export function RecordPanel() {
             )}
           </button>
         </div>
+
+        {/* 系统音频提示 */}
+        <div className="text-[11px] text-parchment-faint leading-relaxed max-w-[220px] text-center lg:text-left border border-parchment-faint/20 rounded p-3">
+          <Info className="w-3 h-3 inline mr-1 mb-0.5" /> 
+          <span className="font-medium text-bronze/80">录制系统音频：</span>
+          <br />
+          在 Windows 中启用"立体声混音"，将其设为默认麦克风，然后点击录音
+        </div>
+
         <div className="font-mono text-[12px] uppercase tracking-[0.28em] text-parchment-faint text-center lg:text-left">
           {recording ? "Recording · 中文输入中" : "开始录音"}
         </div>

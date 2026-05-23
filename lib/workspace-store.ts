@@ -202,19 +202,21 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     startRecording: async () => {
       set({ errorMsg: "", outputs: {}, recState: "recording" });
       let finalAcc = get().finalText;
-      const handle = await startXunfeiAsr({
-        onInterim: (t) => set({ interimText: t }),
-        onFinal: (t) => {
-          finalAcc += t;
-          set({ finalText: finalAcc, interimText: "" });
-        },
-        onError: (msg) => set({ errorMsg: msg, recState: "error" }),
-        onEnd: () =>
-          set((s) => ({
-            interimText: "",
-            recState: s.recState === "recording" ? "idle" : s.recState,
-          })),
-      });
+      const handle = await startXunfeiAsr(
+        {
+          onInterim: (t) => set({ interimText: t }),
+          onFinal: (t) => {
+            finalAcc += t;
+            set({ finalText: finalAcc, interimText: "" });
+          },
+          onError: (msg) => set({ errorMsg: msg, recState: "error" }),
+          onEnd: () =>
+            set((s) => ({
+              interimText: "",
+              recState: s.recState === "recording" ? "idle" : s.recState,
+            })),
+        }
+      );
       if (handle) {
         asrRef = handle;
         set({ engine: "xunfei" });

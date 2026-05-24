@@ -9,6 +9,9 @@ import { TableOfContents } from "@/components/folio/toc";
 import { FolioPage } from "@/components/folio/folio-page";
 import { FOLIO_LABELS } from "@/components/folio/constants";
 import { ArchivePanel } from "@/components/folio/archive-panel";
+import { ColophonBar } from "@/components/folio/colophon-bar";
+import { CandidateStrip } from "@/components/folio/candidate-strip";
+import { TermLockPanel } from "@/components/folio/term-lock-panel";
 
 export default function Workspace() {
   const initSupport = useWorkspace((s) => s.initSupport);
@@ -38,6 +41,8 @@ export default function Workspace() {
 
         <RecordPanel />
 
+        <CandidateStrip />
+
         <div className="mt-14 grid lg:grid-cols-[320px_1fr] gap-10">
           <TableOfContents
             activeTab={activeTab}
@@ -53,14 +58,16 @@ export default function Workspace() {
           />
         </div>
 
-        <footer className="mt-20 pt-8 border-t border-rule grid grid-cols-3 items-center font-mono text-[12px] uppercase tracking-[0.32em] text-parchment-faint">
-          <div></div>
-          <div className="text-center">说 一 句 话 · 落 成 五 体 文 章</div>
+        <footer className="mt-20 pt-8 pb-16 lg:pb-20 border-t border-rule grid grid-cols-3 items-center font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
+          <div>Set in Fraunces · Noto Serif SC</div>
+          <div className="text-center">— colophon —</div>
           <div className="text-right">语音输入法</div>
         </footer>
       </div>
 
       <ArchivePanel />
+      <TermLockPanel />
+      <ColophonBar />
     </div>
   );
 }

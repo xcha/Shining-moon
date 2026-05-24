@@ -69,3 +69,36 @@ export function buildPrompt(
     : "";
   return PROMPTS[id](transcript.trim()) + ctx;
 }
+
+const EDIT_RULES = `严格要求:
+- 只用简体中文输出
+- 直接输出改写后的完整正文,不要解释、不要前后包裹 \`\`\`、不要说"好的""以下是"
+- 仅依据【修改指令】做局部调整,未提及的段落必须**逐字保留**,严禁重写或润色
+- 保持原文整体结构(章节、列表、段落顺序)
+- 如指令含糊,作最小改动`;
+
+const TYPE_HINT: Record<TemplateId, string> = {
+  meeting: "会议纪要(Markdown,议题/讨论要点/结论/行动项四节)",
+  email: "商务邮件",
+  weekly: "周报(Markdown,本周进展/下周计划/风险与求助三节)",
+  proposal: "项目方案(Markdown,背景/目标/方案概述/里程碑四节)",
+  dingtalk: "钉钉群消息(短句、口语化、3 行内)",
+};
+
+export function buildEditPrompt(
+  id: TemplateId,
+  current: string,
+  instruction: string
+): string {
+  return `你是 Shining-moon 月光书库的写作助手。下面是一篇已经成稿的${TYPE_HINT[id]},现在用户口述了一条修改指令。请按指令对原稿做最小化改写,然后**完整重新输出**改写后的成稿。
+
+${EDIT_RULES}
+
+【现有正文】
+${current.trim()}
+
+【修改指令】
+${instruction.trim()}
+
+【输出改写后的完整正文】`;
+}

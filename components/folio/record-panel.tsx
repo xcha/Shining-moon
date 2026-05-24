@@ -5,6 +5,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace-store";
+import { CorrectBar } from "./correct-bar";
+import { InstructionStrip } from "./instruction-strip";
 
 export function RecordPanel() {
   const recState = useWorkspace((s) => s.recState);
@@ -82,22 +84,15 @@ export function RecordPanel() {
             转录{" "}
           </div>
 
-          <div className="p-6 min-h-[180px] font-serif text-[17px] leading-[2] text-parchment">
-            {finalText && <span>{finalText}</span>}
-            {interimText && (
-              <span className="text-parchment-faint italic">{interimText}</span>
-            )}
-            {!finalText && !interimText && (
-              <span className="text-parchment-faint italic">
-                点击左侧按钮开始录音
-              </span>
-            )}
-          </div>
-
-          {errorMsg && (
-            <div className="border-t border-destructive/40 px-6 py-3 font-mono text-sm uppercase tracking-[0.2em] text-destructive">
-              ⌘ {errorMsg}
-            </div>
+        <div className="p-6 min-h-[180px] font-serif text-[17px] leading-[2] text-parchment">
+          {finalText && <span>{finalText}</span>}
+          {interimText && (
+            <span className="text-parchment-faint italic">{interimText}</span>
+          )}
+          {!finalText && !interimText && (
+            <span className="text-parchment-faint italic">
+              点击按钮开始录音
+            </span>
           )}
 
           <div className="border-t border-rule">
@@ -121,6 +116,10 @@ export function RecordPanel() {
             <Save className="w-4 h-4" /> 保存到文档库
           </Button>
         </div>
+      </div>
+      <div className="lg:col-span-2 lg:col-start-1">
+        <InstructionStrip />
+        <CorrectBar />
       </div>
     </section>
   );

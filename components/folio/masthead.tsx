@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookMarked } from "lucide-react";
+import { BookMarked, Lock } from "lucide-react";
 import { useWorkspace } from "@/lib/workspace-store";
 
 export function FolioMasthead({
@@ -14,6 +14,8 @@ export function FolioMasthead({
   recording: boolean;
 }) {
   const setArchiveOpen = useWorkspace((s) => s.setArchiveOpen);
+  const setTermLocksOpen = useWorkspace((s) => s.setTermLocksOpen);
+  const lockCount = useWorkspace((s) => s.termLocks.length);
   return (
     <header className="border-y border-rule">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 py-4">
@@ -34,13 +36,22 @@ export function FolioMasthead({
             <span className="inline-flex items-center gap-2 text-bronze">
               <span className="w-2 h-2 bg-bronze ink-blink" /> ON RECORD
             </span>
-          ) : null}
+          ) : (
+            <span className="text-parchment-faint">VOL. 01 · ED. α</span>
+          )}
           <Link
             href="/about"
             className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"
           >
             关于
           </Link>
+          <button
+            onClick={() => setTermLocksOpen(true)}
+            className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"
+            aria-label="打开词库"
+          >
+            <Lock className="w-3 h-3" /> 词库 · {lockCount}
+          </button>
           <button
             onClick={() => setArchiveOpen(true)}
             className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"

@@ -430,10 +430,13 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
           set({ errorMsg: `识别异常 — ${e.error}`, recState: "error" });
         };
         rec.onend = () => {
-          set((s) => ({
-            interimText: "",
-            recState: s.recState === "recording" ? "idle" : s.recState,
-          }));
+          // 浏览器 SpeechRecognition 静默数秒后会自行断开,
+          // 如果用户仍处于录音状态则自动重启,实现持续录音。
+          if (get().recState === "recording") {
+            try { rec.start(); } catch { /* 重启失败则结束 */ }
+          } else {
+            set({ interimText: "" });
+          }
         };
         recRef = rec;
         set({ engine: "browser", errorMsg: note ?? "" });

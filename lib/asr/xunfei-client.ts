@@ -12,14 +12,22 @@ export type AsrEvents = {
 
 export type AsrHandle = { stop: () => void; abort: () => void };
 
-type SignResp = { enabled: boolean; url?: string };
+type SignResp = { enabled: boolean; url?: string; appId?: string };
 
-type XunfeiResultData = {
-  cn?: {
-    st?: {
-      type?: string;
-      rt?: Array<{ ws?: Array<{ cw?: Array<{ w?: string }> }> }>;
-    };
+type IatResult = {
+  ws?: Array<{ cw?: Array<{ w?: string }> }>;
+  ls?: boolean;
+  pgs?: "apd" | "rpl";
+  rg?: [number, number];
+};
+
+type IatResp = {
+  code?: number;
+  message?: string;
+  sid?: string;
+  data?: {
+    status?: number;
+    result?: IatResult;
   };
 };
 
@@ -42,27 +50,24 @@ function resampleToInt16LE(input: Float32Array, srcRate: number): Uint8Array {
   return out;
 }
 
-function parseResult(
-  raw: string
-): { text: string; isFinal: boolean } | null {
-  try {
-    const j = JSON.parse(raw) as XunfeiResultData;
-    const st = j?.cn?.st;
-    if (!st) return null;
-    // 讯飞 RTASR 约定:type "0" = 最终 / type "1" = 中间
-    const isFinal = String(st.type) === "0";
-    let text = "";
-    for (const r of st.rt ?? []) {
-      for (const w of r.ws ?? []) {
-        for (const c of w.cw ?? []) {
-          text += c.w ?? "";
-        }
-      }
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function extractText(result: IatResp["data"] extends infer D
+  ? D extends { result?: infer R }
+    ? R
+    : never
+  : never): string {
+  let text = "";
+  for (const w of result?.ws ?? []) {
+    for (const c of w.cw ?? []) {
+      text += c.w ?? "";
     }
-    return { text, isFinal };
-  } catch {
-    return null;
   }
+  return text;
 }
 
 export async function startXunfeiAsr(
@@ -76,8 +81,9 @@ export async function startXunfeiAsr(
   }
   if (!r.ok) return null;
   const j = (await r.json()) as SignResp;
-  if (!j.enabled || !j.url) return null;
+  if (!j.enabled || !j.url || !j.appId) return null;
 
+  const appId = j.appId;
   const ws = new WebSocket(j.url);
   ws.binaryType = "arraybuffer";
 
@@ -87,6 +93,13 @@ export async function startXunfeiAsr(
   let src: MediaStreamAudioSourceNode | null = null;
   let pending = new Uint8Array(0);
   let aborted = false;
+  let firstFrameSent = false;
+  let finalFrameSent = false;
+  // 动态修正(pgs/rpl) 滚动文本所需:
+  // - committedText: 已落定的、不会再被替换的文本
+  // - lastApdText:   上一次 apd(追加) 的增量,会被下一条 rpl 整体替换
+  let committedText = "";
+  let lastApdText = "";
 
   const cleanup = () => {
     try {
@@ -103,12 +116,53 @@ export async function startXunfeiAsr(
     src = null;
   };
 
+  const sendIatFrame = (audio: Uint8Array, status: 0 | 1 | 2) => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    const audioB64 = audio.length > 0 ? bytesToBase64(audio) : "";
+    const frame: Record<string, unknown> = {
+      data: {
+        status,
+        format: "audio/L16;rate=16000",
+        encoding: "raw",
+        audio: audioB64,
+      },
+    };
+    if (status === 0) {
+      frame.common = { app_id: appId };
+      frame.business = {
+        language: "zh_cn",
+        domain: "iat",
+        accent: "mandarin",
+        vad_eos: 5000,
+        dwa: "wpgs",
+      };
+    }
+    try {
+      ws.send(JSON.stringify(frame));
+    } catch {}
+  };
+
   const flushFrames = () => {
     while (pending.length >= FRAME_BYTES) {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(pending.slice(0, FRAME_BYTES));
-      }
+      const chunk = pending.slice(0, FRAME_BYTES);
+      const status: 0 | 1 = firstFrameSent ? 1 : 0;
+      sendIatFrame(chunk, status);
+      firstFrameSent = true;
       pending = pending.slice(FRAME_BYTES);
+    }
+  };
+
+  const sendFinalFrame = () => {
+    if (finalFrameSent) return;
+    finalFrameSent = true;
+    // 把残留不足 1 帧的 PCM 一起带上,status=2
+    const tail = pending;
+    pending = new Uint8Array(0);
+    if (!firstFrameSent) {
+      // 兜底:连一帧都还没发就要结束
+      sendIatFrame(tail, 0);
+    } else {
+      sendIatFrame(tail, 2);
     }
   };
 
@@ -140,26 +194,43 @@ export async function startXunfeiAsr(
 
   ws.addEventListener("message", (e) => {
     if (typeof e.data !== "string") return;
-    let j: { action?: string; code?: string; desc?: string; data?: string };
+    let resp: IatResp;
     try {
-      j = JSON.parse(e.data);
+      resp = JSON.parse(e.data);
     } catch {
       return;
     }
-    if (j.action === "started") return;
-    if (j.action === "error") {
-      ev.onError(`讯飞错误 — ${j.desc || j.code || "未知"}`);
+    if (typeof resp.code === "number" && resp.code !== 0) {
+      ev.onError(`讯飞错误 — ${resp.message || resp.code}`);
       return;
     }
-    if (j.action === "result" && typeof j.data === "string") {
-      const p = parseResult(j.data);
-      if (!p) return;
-      if (p.isFinal) {
-        if (p.text) ev.onFinal(p.text);
-        ev.onInterim("");
+    const result = resp.data?.result;
+    if (result) {
+      const chunkText = extractText(result);
+      // 启用了 dwa:"wpgs" 时,result.pgs 出现:
+      //   "apd" → 追加; "rpl" → 替换上一段 apd 文本
+      if (result.pgs === "rpl") {
+        // 整体替换上一次未提交的 apd 内容
+        lastApdText = chunkText;
+      } else if (result.pgs === "apd") {
+        // 上一段 apd 已稳定,落定到 committed,然后开新的 apd
+        committedText += lastApdText;
+        lastApdText = chunkText;
       } else {
-        ev.onInterim(p.text);
+        // 没有 pgs(关闭 dwa 的情况) → 直接累加
+        committedText += chunkText;
       }
+      ev.onInterim(committedText + lastApdText);
+    }
+    if (resp.data?.status === 2) {
+      const finalText = committedText + lastApdText;
+      committedText = "";
+      lastApdText = "";
+      if (finalText) ev.onFinal(finalText);
+      ev.onInterim("");
+      try {
+        ws.close();
+      } catch {}
     }
   });
 
@@ -173,11 +244,7 @@ export async function startXunfeiAsr(
   });
 
   const stop = () => {
-    if (ws.readyState === WebSocket.OPEN) {
-      try {
-        ws.send(JSON.stringify({ end: true }));
-      } catch {}
-    }
+    sendFinalFrame();
     cleanup();
   };
 

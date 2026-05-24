@@ -17,7 +17,7 @@ export function TableOfContents({
   const selectTab = useWorkspace((s) => s.selectTab);
 
   return (
-    <aside>
+    <aside data-onboarding="toc">
       <div className="font-mono text-[12px] uppercase tracking-[0.32em] text-parchment-faint pb-4 border-b border-rule">
         目次
       </div>

@@ -19,18 +19,22 @@ export function FolioMasthead({
   return (
     <header className="border-y border-rule">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 py-4">
-        <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-parchment-faint">
-          Folio №001 · {dateStamp}
+        <div className="font-mono text-[12px] uppercase tracking-[0.36em] text-parchment-faint">
+          {dateStamp}
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-parchment-faint text-center">
-          月 · Moonlight Bibliotheca
+        <div className="text-center">
+          <span className="font-display text-2xl tracking-tight">
+            <span className="italic text-parchment">Shining</span>
+            <span className="text-bronze">·</span>
+            <span className="text-parchment">moon</span>
+          </span>
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.36em] text-right flex items-center justify-end gap-4">
+        <div className="font-mono text-[12px] uppercase tracking-[0.36em] text-right flex items-center justify-end gap-4">
           {supported === false ? (
             <span className="text-destructive">UNSUPPORTED · USE CHROME</span>
           ) : recording ? (
             <span className="inline-flex items-center gap-2 text-bronze">
-              <span className="w-1.5 h-1.5 bg-bronze ink-blink" /> ON RECORD
+              <span className="w-2 h-2 bg-bronze ink-blink" /> ON RECORD
             </span>
           ) : (
             <span className="text-parchment-faint">VOL. 01 · ED. α</span>
@@ -53,7 +57,7 @@ export function FolioMasthead({
             className="inline-flex items-center gap-1.5 text-parchment-muted hover:text-bronze transition-colors"
             aria-label="打开档案库"
           >
-            <BookMarked className="w-3 h-3" /> 文档库
+            <BookMarked className="w-4 h-4" /> 文档库
           </button>
         </div>
       </div>

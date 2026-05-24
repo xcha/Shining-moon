@@ -44,9 +44,6 @@ export function FolioPage({
 
   return (
     <article className="border border-rule bg-ink-soft/40 relative">
-      <div className="absolute -top-2.5 left-6 px-2 bg-ink font-mono text-[10px] uppercase tracking-[0.32em] text-bronze">
-        {label}
-      </div>
 
       <header className="px-8 pt-7 pb-5 border-b border-rule flex items-end justify-between gap-4">
         <div>
@@ -75,17 +72,13 @@ export function FolioPage({
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={regenerate}>
-                  <RotateCcw className="w-3 h-3" /> 重拟
+                  <RotateCcw className="w-4 h-4" />
                 </Button>
-                <Button variant="default" size="sm" onClick={copyOutput}>
+                <Button variant="solid" size="sm" onClick={copyOutput}>
                   {copied ? (
-                    <>
-                      <Check className="w-3 h-3" /> 已抄
-                    </>
+                    <Check className="w-4 h-4" />
                   ) : (
-                    <>
-                      <Copy className="w-3 h-3" /> 抄录
-                    </>
+                    <Copy className="w-4 h-4" />
                   )}
                 </Button>
               </>
@@ -113,17 +106,14 @@ export function FolioPage({
           )
         ) : isGenerating ? (
           <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-4">
-            <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-bronze">
-              墨迹未干 · drafting
+            <div className="font-mono text-[12px] uppercase tracking-[0.28em] text-bronze">
+              墨迹未干
             </div>
-            <span className="inline-block w-2 h-2 bg-bronze ink-blink" />
+            <span className="inline-block w-2.5 h-2.5 bg-bronze ink-blink" />
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center min-h-[400px] text-center gap-4">
-            <div className="font-display text-7xl text-rule-soft italic">
-              {tpl.label.slice(0, 1)}
-            </div>
-            <p className="font-serif text-parchment-faint italic max-w-sm">
+          <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
+            <p className="font-serif text-lg text-parchment-faint italic max-w-sm">
               {hasInput
                 ? `于目次点选「${tpl.label}」,本页自当显现。`
                 : "页面尚虚。先以声落墨,文章方成。"}
@@ -131,31 +121,22 @@ export function FolioPage({
           </div>
         )}
 
-        {output && source && (
-          <div
-            className={cn(
-              "absolute bottom-3 right-4 font-mono text-[9px] uppercase tracking-[0.28em]",
-              source === "deepseek" ? "text-bronze" : "text-parchment-faint"
-            )}
-          >
-            {source === "deepseek" ? "✶ deepseek v3" : "✶ local mock"}
-          </div>
-        )}
+
       </div>
 
       {cited && cited.length > 0 && (
         <div className="px-8 py-4 border-t border-rule/60 bg-ink-deep/30">
-          <div className="font-mono text-[9px] uppercase tracking-[0.32em] text-parchment-faint mb-2">
+          <div className="font-mono text-[11px] uppercase tracking-[0.32em] text-parchment-faint mb-2">
             参考自档案库 · {cited.length} 卷
           </div>
           <ul className="grid gap-1">
             {cited.map((c, i) => (
               <li
                 key={i}
-                className="font-serif text-xs text-parchment-muted flex items-center justify-between gap-3"
+                className="font-serif text-sm text-parchment-muted flex items-center justify-between gap-3"
               >
                 <span className="truncate">— {c.title}</span>
-                <span className="font-mono text-[9px] text-bronze tabular-nums">
+                <span className="font-mono text-[11px] text-bronze tabular-nums">
                   {(c.score * 100).toFixed(0)}%
                 </span>
               </li>

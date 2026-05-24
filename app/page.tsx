@@ -31,8 +31,9 @@ export default function Workspace() {
   const dateStamp = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, "0")}.${String(today.getDate()).padStart(2, "0")}`;
 
   return (
-    <div className="relative z-10 flex-1 w-full">
-      <div className="mx-auto max-w-[1240px] px-8 lg:px-14 py-10">
+    <>
+      <main className="relative z-10 flex-1 w-full">
+        <div className="mx-auto max-w-[1240px] px-8 lg:px-14 py-10">
         <FolioMasthead
           dateStamp={dateStamp}
           supported={supported}
@@ -63,11 +64,12 @@ export default function Workspace() {
           <div className="text-center">— colophon —</div>
           <div className="text-right">语音输入法</div>
         </footer>
-      </div>
+        </div>
+      </main>
 
       <ArchivePanel />
       <TermLockPanel />
       <ColophonBar />
-    </div>
+    </>
   );
 }

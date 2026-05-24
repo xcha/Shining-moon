@@ -13,7 +13,6 @@ export function RecordPanel() {
   const supported = useWorkspace((s) => s.supported);
   const finalText = useWorkspace((s) => s.finalText);
   const interimText = useWorkspace((s) => s.interimText);
-  const errorMsg = useWorkspace((s) => s.errorMsg);
   const startRecording = useWorkspace((s) => s.startRecording);
   const stopRecording = useWorkspace((s) => s.stopRecording);
   const reset = useWorkspace((s) => s.reset);
@@ -64,7 +63,7 @@ export function RecordPanel() {
           <Info className="w-3 h-3 inline mr-1 mb-0.5" /> 
           <span className="font-medium text-bronze/80">录制系统音频：</span>
           <br />
-          在 Windows 中启用"立体声混音"，将其设为默认麦克风，然后点击录音
+          在 Windows 中启用&ldquo;立体声混音&rdquo;，将其设为默认麦克风，然后点击录音
         </div>
 
         <div className="font-mono text-[12px] uppercase tracking-[0.28em] text-parchment-faint text-center lg:text-left">
@@ -104,6 +103,7 @@ export function RecordPanel() {
               rows={3}
             />
           </div>
+        </div>
         </div>
 
         <div className="flex justify-end">

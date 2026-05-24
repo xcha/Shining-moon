@@ -18,8 +18,8 @@ export function TableOfContents({
 
   return (
     <aside>
-      <div className="font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint pb-4 border-b border-rule">
-        § Index Formarum · 目次
+      <div className="font-mono text-[12px] uppercase tracking-[0.32em] text-parchment-faint pb-4 border-b border-rule">
+        目次
       </div>
       <ol className="mt-2">
         {TEMPLATES.map((t, idx) => {
@@ -52,19 +52,20 @@ export function TableOfContents({
                   <span className="font-display text-[20px] leading-tight tracking-tight">
                     {t.label}
                   </span>
-                  <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.28em] text-parchment-faint">
+                  <span className="mt-1 font-mono text-[12px] uppercase tracking-[0.28em] text-parchment-faint">
                     {FOLIO_LABELS[t.id]}
                   </span>
                 </span>
-                <span
-                  className={cn(
-                    "font-mono text-[10px] uppercase tracking-[0.22em] tabular-nums",
-                    active ? "text-bronze" : "text-parchment-faint"
-                  )}
-                >
-                  {generated ? "✓ pg." : "pg."}{" "}
-                  {String((idx + 1) * 7).padStart(2, "0")}
-                </span>
+                {generated && (
+                  <span
+                    className={cn(
+                      "font-mono text-[12px] uppercase tracking-[0.22em] tabular-nums",
+                      active ? "text-bronze" : "text-parchment-faint"
+                    )}
+                  >
+                    ✓
+                  </span>
+                )}
               </button>
             </li>
           );

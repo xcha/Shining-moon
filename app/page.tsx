@@ -61,7 +61,7 @@ export default function Workspace() {
           </div>
 
           <footer className="mt-20 pt-8 pb-16 lg:pb-20 border-t border-rule grid grid-cols-3 items-center font-mono text-[10px] uppercase tracking-[0.32em] text-parchment-faint">
-            <div className="text-right">语音输入法</div>
+            <div className="">语音输入法</div>
           </footer>
         </div>
       </main>

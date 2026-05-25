@@ -1,4 +1,8 @@
+# 在线体验：https://shining-moon.vercel.app
+# Demo演示：https://www.bilibili.com/video/BV1ZEGd6DEER/?vd_source=01b46bc0a6f4b3b6c9af2655a64e4833#reply116634131962858
+
 # Shining-moon · 月光书库
+
 
 > 一段口语 → 五种职场中文成稿 · 停麦即落定 · 可挂载私域知识库
 

@@ -114,14 +114,7 @@ pnpm lint     # ESLint（eslint-config-next）
 - 实施计划：[docs/superpowers/plans/2026-05-23-shining-moon.md](docs/superpowers/plans/2026-05-23-shining-moon.md)
 - 三分钟 demo 脚本：[docs/superpowers/demo-script.md](docs/superpowers/demo-script.md)
 
-## 已知限制
-
-- 单租户匿名会话，刷新页面状态丢失；不存任何 PII
-- 无自动化测试套件 — 验证靠 `pnpm build` + 浏览器手测
-- RAG 相似度阈值固定 0.2，跨领域语料下可能漏检；调阈值需改 `lib/rag/retrieve.ts`
-- ScriptProcessorNode 已被浏览器标记 deprecated，仍可用；后续可迁移 AudioWorklet
-- 成本计量按 DeepSeek V3 当前公开价（¥1 / ¥2 每百万 token，输入 / 输出），换模型需改 `lib/cost.ts`
 
 ## License
 
-MIT — hackathon 作品，代码随便看随便用。
+MIT 

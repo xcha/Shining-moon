@@ -37,7 +37,7 @@ export function FolioMasthead({
               <span className="w-2 h-2 bg-bronze ink-blink" /> ON RECORD
             </span>
           ) : (
-            <span className="text-parchment-faint">VOL. 01 · ED. α</span>
+            <span className="text-parchment-faint"> </span>
           )}
           <Link
             href="/about"

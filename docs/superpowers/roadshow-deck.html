@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>月光书库 · 路演</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap");
+
+      :root {
+        --ink-deep: #0f0d0a;
+        --ink: #1a1612;
+        --ink-soft: #24201b;
+        --parchment: #f3ede1;
+        --parchment-muted: #b8a99a;
+        --parchment-faint: #6b5e4f;
+        --bronze: #c49a4a;
+        --bronze-dim: #8b6d35;
+        --rule: #2a2520;
+        --rule-light: #3d3630;
+        --ink-teal: #2a4a4a;
+        --accent-red: #8b3a3a;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--ink-deep);
+        color: var(--parchment);
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        overflow: hidden;
+        height: 100vh;
+        width: 100vw;
+        user-select: none;
+      }
+
+      /* ---- SLIDE CONTAINER ---- */
+      #deck {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 80px 120px;
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.5s ease,
+          transform 0.5s ease;
+        pointer-events: none;
+      }
+      .slide.active {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      /* ---- TYPOGRAPHY ---- */
+      .folio-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--bronze);
+        margin-bottom: 16px;
+      }
+      .display-head {
+        font-family: "Noto Serif SC", "Songti SC", serif;
+        font-size: 64px;
+        font-weight: 600;
+        line-height: 1.15;
+        color: var(--parchment);
+        text-align: center;
+        letter-spacing: 0.02em;
+      }
+      .display-sub {
+        font-family: "Noto Serif SC", serif;
+        font-size: 22px;
+        font-weight: 400;
+        color: var(--parchment-muted);
+        text-align: center;
+        margin-top: 20px;
+        line-height: 1.5;
+        font-style: italic;
+      }
+      .body-text {
+        font-family: "Noto Serif SC", serif;
+        font-size: 20px;
+        line-height: 1.8;
+        color: var(--parchment-muted);
+        text-align: center;
+        max-width: 720px;
+      }
+      .body-text strong {
+        color: var(--parchment);
+        font-weight: 600;
+      }
+      .body-text em {
+        color: var(--bronze);
+        font-style: normal;
+      }
+
+      /* ---- LAYOUT HELPERS ---- */
+      .flex-row {
+        display: flex;
+        gap: 48px;
+        align-items: flex-start;
+        justify-content: center;
+        width: 100%;
+        max-width: 960px;
+      }
+      .flex-col {
+        flex: 1;
+      }
+
+      /* ---- CARDS ---- */
+      .card {
+        background: var(--ink-soft);
+        border: 1px solid var(--rule);
+        padding: 32px 28px;
+        text-align: center;
+        flex: 1;
+        position: relative;
+      }
+      .card .card-num {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        color: var(--bronze);
+        margin-bottom: 12px;
+      }
+      .card .card-title {
+        font-family: "Noto Serif SC", serif;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--parchment);
+        margin-bottom: 10px;
+      }
+      .card .card-desc {
+        font-size: 14px;
+        color: var(--parchment-muted);
+        line-height: 1.6;
+      }
+
+      /* ---- ARCHITECTURE DIAGRAM ---- */
+      .arch-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 8px 0;
+      }
+      .arch-box {
+        background: var(--ink-soft);
+        border: 1px solid var(--rule-light);
+        padding: 14px 20px;
+        font-size: 13px;
+        font-family: "JetBrains Mono", monospace;
+        color: var(--parchment);
+        text-align: center;
+        white-space: nowrap;
+      }
+      .arch-box.highlight {
+        border-color: var(--bronze);
+        color: var(--bronze);
+      }
+      .arch-arrow {
+        color: var(--bronze-dim);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 18px;
+      }
+      .arch-label {
+        font-size: 11px;
+        color: var(--parchment-faint);
+        font-family: "JetBrains Mono", monospace;
+        text-align: center;
+        margin-top: 4px;
+      }
+
+      /* ---- NUMBER HIGHLIGHT ---- */
+      .big-num {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 96px;
+        font-weight: 500;
+        color: var(--bronze);
+        line-height: 1;
+      }
+      .big-num-label {
+        font-size: 16px;
+        color: var(--parchment-muted);
+        margin-top: 8px;
+      }
+
+      /* ---- STEP LIST ---- */
+      .step-list {
+        display: flex;
+        gap: 24px;
+        width: 100%;
+        max-width: 900px;
+      }
+      .step-item {
+        flex: 1;
+        border-top: 2px solid var(--rule-light);
+        padding-top: 20px;
+        text-align: center;
+      }
+      .step-item.highlight {
+        border-top-color: var(--bronze);
+      }
+      .step-item .step-num {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--bronze);
+        letter-spacing: 0.2em;
+      }
+      .step-item .step-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--parchment);
+        margin: 8px 0 6px;
+      }
+      .step-item .step-desc {
+        font-size: 13px;
+        color: var(--parchment-faint);
+        line-height: 1.5;
+      }
+
+      /* ---- CODE BLOCK ---- */
+      .code-snip {
+        background: var(--ink-deep);
+        border: 1px solid var(--rule-light);
+        padding: 24px 28px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--parchment-muted);
+        text-align: left;
+        max-width: 700px;
+        width: 100%;
+        overflow-x: auto;
+      }
+      .code-snip .kw {
+        color: var(--bronze);
+      }
+      .code-snip .str {
+        color: #9abf8a;
+      }
+      .code-snip .cmt {
+        color: var(--parchment-faint);
+        font-style: italic;
+      }
+
+      /* ---- COMPARISON TABLE ---- */
+      .cmp-table {
+        width: 100%;
+        max-width: 800px;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      .cmp-table th {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        color: var(--bronze);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--rule);
+        text-align: left;
+      }
+      .cmp-table td {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--rule);
+        color: var(--parchment-muted);
+      }
+      .cmp-table tr:last-child td {
+        border-bottom: none;
+      }
+      .cmp-table .check {
+        color: var(--bronze);
+        font-weight: 600;
+      }
+      .cmp-table .cross {
+        color: var(--parchment-faint);
+      }
+
+      /* ---- NAV ---- */
+      #nav {
+        position: fixed;
+        bottom: 32px;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        z-index: 10;
+      }
+      #nav button {
+        background: none;
+        border: 1px solid var(--rule-light);
+        color: var(--parchment-faint);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        padding: 8px 18px;
+        cursor: pointer;
+        letter-spacing: 0.1em;
+        transition: all 0.2s;
+      }
+      #nav button:hover {
+        border-color: var(--bronze);
+        color: var(--bronze);
+      }
+      #progress {
+        display: flex;
+        gap: 6px;
+      }
+      #progress .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--rule-light);
+        transition: background 0.3s;
+      }
+      #progress .dot.on {
+        background: var(--bronze);
+      }
+
+      #slide-counter {
+        position: fixed;
+        top: 32px;
+        right: 48px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--parchment-faint);
+        letter-spacing: 0.1em;
+        z-index: 10;
+      }
+
+      /* ---- RESPONSIVE ---- */
+      @media (max-width: 900px) {
+        .slide {
+          padding: 48px 32px;
+        }
+        .display-head {
+          font-size: 36px;
+        }
+        .display-sub {
+          font-size: 16px;
+        }
+        .body-text {
+          font-size: 16px;
+          max-width: 100%;
+        }
+        .flex-row {
+          flex-direction: column;
+          gap: 24px;
+        }
+        .step-list {
+          flex-direction: column;
+          gap: 16px;
+        }
+        .arch-row {
+          gap: 6px;
+        }
+        .arch-box {
+          padding: 10px 12px;
+          font-size: 11px;
+        }
+        .big-num {
+          font-size: 56px;
+        }
+        #slide-counter {
+          top: 16px;
+          right: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="deck">
+      <!-- ========== SLIDE 1: TITLE ========== -->
+      <div class="slide active" data-slide="0">
+        <div class="folio-label">§ I · Exordium · 开场</div>
+        <h1 class="display-head">月光书库</h1>
+        <p class="display-sub">
+          一段口语，落成五种职业写作。<br />停麦即落定，墨迹未干。
+        </p>
+        <div
+          style="
+            margin-top: 48px;
+            font-family: &quot;JetBrains Mono&quot;, monospace;
+            font-size: 11px;
+            color: var(--parchment-faint);
+            letter-spacing: 0.2em;
+          "
+        >
+          语音输入法赛道 · 72h Hackathon · 2026
+        </div>
+      </div>
+
+      <!-- ========== SLIDE 2: PAIN POINT ========== -->
+      <div class="slide" data-slide="1">
+        <div class="folio-label">§ II · Quaestio · 问题</div>
+        <h2 class="display-head" style="font-size: 48px">
+          说话比写字<br />快
+          <span style="color: var(--bronze); font-size: 72px">10×</span>
+        </h2>
+        <p class="body-text" style="margin-top: 36px">
+          开完两小时的会，脑子里的内容塞得满满当当。<br />
+          但等你坐下来写会议纪要、写周报、写邮件——<br />
+          <strong>又要再花一小时。</strong>
+        </p>
+        <p
+          class="body-text"
+          style="
+            margin-top: 24px;
+            font-size: 16px;
+            color: var(--parchment-faint);
+          "
+        >
+          <em>今天，我要用我的项目，把这个过程压缩到——停麦的瞬间。</em><br />
+          语音转文字不是新事。<br />
+          <em>语音直接转成能发出去的文档——这是还没人做好的事。</em>
+        </p>
+      </div>
+
+      <!-- ========== SLIDE 3: SOLUTION ========== -->
+      <div class="slide" data-slide="2">
+        <div class="folio-label">§ III · Solutio · 解法</div>
+        <h2 class="display-head" style="font-size: 44px">讲完就写好</h2>
+        <p class="display-sub" style="margin-top: 20px">
+          停麦瞬间 · 五种文体并行落定
+        </p>
+        <div class="step-list" style="margin-top: 48px">
+          <div class="step-item highlight">
+            <div class="step-num">I</div>
+            <div class="step-title">录</div>
+            <div class="step-desc">说话，实时转写</div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">II</div>
+            <div class="step-title">转</div>
+            <div class="step-desc">讯飞 IAT · 边说边改</div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">III</div>
+            <div class="step-title">生</div>
+            <div class="step-desc">5 路 LLM 并行流式</div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">IV</div>
+            <div class="step-title">改</div>
+            <div class="step-desc">口述改稿 · 可撤销</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== SLIDE 4: LIVE DEMO FLOW ========== -->
+      <div class="slide" data-slide="3">
+        <div class="folio-label">§ IV · Demonstratio · 演示流程</div>
+        <h2 class="display-head" style="font-size: 40px">30 秒看完全流程</h2>
+        <div class="flex-row" style="margin-top: 48px">
+          <div class="card">
+            <div class="card-num">I</div>
+            <div class="card-title">点圆形键开录</div>
+            <div class="card-desc">
+              说一段话。<br />文字几乎是同步出现的——<br />因为走的是讯飞 IAT<br />WebSocket
+              实时流。
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-num">II</div>
+            <div class="card-title">停麦</div>
+            <div class="card-desc">
+              注意下方——<br />五张卡片同时开始<br />流式生成。<br />按 1-5
+              键一键落定。
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-num">III</div>
+            <div class="card-title">改一句</div>
+            <div class="card-desc">
+              不满意？<br />开口说指令：<br />"结尾加一句辛苦了"<br />只改那一处。
+            </div>
+          </div>
+        </div>
+        <p
+          style="
+            margin-top: 36px;
+            font-family: &quot;JetBrains Mono&quot;, monospace;
+            font-size: 13px;
+            color: var(--bronze);
+          "
+        >
+          [ 此页为演示引导 · 接下来切到实际项目做 live demo ]
+        </p>
+      </div>
+
+      <!-- ========== SLIDE 5: FIVE CANVASES ========== -->
+      <div class="slide" data-slide="4">
+        <div class="folio-label">§ V · Quinque Formae · 五体同屏</div>
+        <h2 class="display-head" style="font-size: 44px">
+          同一段口述 · 五种成稿
+        </h2>
+        <div class="flex-row" style="margin-top: 40px">
+          <div style="text-align: center; flex: 1">
+            <div class="big-num">5</div>
+            <div class="big-num-label">路并行 LLM 调用</div>
+          </div>
+          <div style="text-align: center; flex: 1">
+            <div class="big-num">~6s</div>
+            <div class="big-num-label">
+              端到端落定时间<br /><span
+                style="font-size: 12px; color: var(--parchment-faint)"
+                >≈ max(单路) 而非 sum</span
+              >
+            </div>
+          </div>
+          <div style="text-align: center; flex: 1">
+            <div class="big-num">1</div>
+            <div class="big-num-label">
+              次口述 = 一份完整文档<br /><span
+                style="font-size: 12px; color: var(--parchment-faint)"
+                >可直接复制发送</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="flex-row" style="margin-top: 36px; gap: 16px">
+          <span class="arch-box highlight">会议纪要</span>
+          <span class="arch-box highlight">商务邮件</span>
+          <span class="arch-box highlight">周报</span>
+          <span class="arch-box highlight">项目方案</span>
+          <span class="arch-box highlight">钉钉消息</span>
+        </div>
+      </div>
+
+      <!-- ========== SLIDE 6: TERM LOCK + RAG ========== -->
+      <div class="slide" data-slide="5">
+        <div class="folio-label">§ VI · Propria & Scientia · 词库 & 知识库</div>
+        <h2 class="display-head" style="font-size: 40px">让 AI 说你的语言</h2>
+        <div class="flex-row" style="margin-top: 48px">
+          <div class="card">
+            <div class="card-num">术语锁 · Lexicon</div>
+            <div class="card-title">"月光烤鸡" → "月光科技"</div>
+            <div class="card-desc">
+              讯飞会把公司名、人名听错。<br />
+              登记专有词 → 转写时强替换。<br />
+              <strong style="color: var(--parchment)"
+                >本地存储 · 零服务端开销</strong
+              >
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-num">档案库 · Archivum</div>
+            <div class="card-title">上传资料 → RAG 注入</div>
+            <div class="card-desc">
+              文档自动切分 + Voyage 嵌入 +<br />
+              pgvector HNSW 索引。<br />
+              生成时
+              <strong style="color: var(--parchment)">top-k 注入 prompt</strong
+              >，<br />
+              术语口径自动对齐历史资料。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== SLIDE 7: ASR TECH DEEP DIVE ========== -->
+      <div class="slide" data-slide="6">
+        <div class="folio-label">§ VII · Technica · 核心技术</div>
+        <h2 class="display-head" style="font-size: 40px">
+          自研讯飞 IAT 客户端
+        </h2>
+        <p class="body-text" style="margin-top: 20px; font-size: 16px">
+          浏览器端完整实现讯飞 IAT 语音听写 WebSocket 协议栈
+        </p>
+        <div class="code-snip" style="margin-top: 28px">
+          <span class="cmt">// 浏览器 AudioContext → 16kHz Int16LE PCM</span>
+          <span class="kw">const</span> FRAME_BYTES =
+          <span class="str">1280</span>; <span class="cmt">// 40ms 每帧</span>
+          <span class="kw">const</span> TARGET_SR =
+          <span class="str">16000</span>;
+          <span class="cmt">// 讯飞要求的采样率</span>
+
+          <span class="cmt">// 三段式 IAT 协议：首帧 / 中间帧 / 末帧</span>
+          sendIatFrame(audio, <span class="str">0</span>);
+          <span class="cmt">// status:0 — 首帧（含 business 参数）</span>
+          sendIatFrame(audio, <span class="str">1</span>);
+          <span class="cmt">// status:1 — 中间帧（纯音频）</span>
+          sendIatFrame(tail, <span class="str">2</span>);
+          <span class="cmt">// status:2 — 末帧（结束标记）</span>
+
+          <span class="cmt">// dwa:wpgs 动态修正 — 边说边改</span>
+          <span class="cmt">// pgs:"apd" → 追加 | pgs:"rpl" → 替换上一段</span>
+          committedText + lastApdText
+          <span class="cmt">// 前端的滚动拼接状态机</span>
+        </div>
+        <div class="arch-row" style="margin-top: 24px">
+          <span class="arch-box">Float32 采集</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-box">线性插值重采样</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-box">Int16LE 编码</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-box highlight">1280B 分帧</span>
+          <span class="arch-arrow">→</span>
+          <span class="arch-box highlight">Base64 → WS</span>
+        </div>
+      </div>
+
+      <!-- ========== SLIDE 8: STREAMING GENERATION ========== -->
+      <div class="slide" data-slide="7">
+        <div class="folio-label">§ VIII · Flumen · 流式生成</div>
+        <h2 class="display-head" style="font-size: 40px">
+          5 路 SSE 并行 + RAG 注入
+        </h2>
+        <div class="arch-row" style="margin-top: 40px; gap: 8px">
+          <div style="text-align: center">
+            <div class="arch-box highlight">finalText</div>
+            <div class="arch-label">停麦时转录文本</div>
+          </div>
+          <span class="arch-arrow">→</span>
+          <div style="text-align: center">
+            <div class="arch-box">RAG retrieve</div>
+            <div class="arch-label">pgvector top-k</div>
+          </div>
+          <span class="arch-arrow">→</span>
+          <div style="text-align: center">
+            <div class="arch-box highlight">5 × fetch SSE</div>
+            <div class="arch-label">并行 DeepSeek V3</div>
+          </div>
+          <span class="arch-arrow">→</span>
+          <div style="text-align: center">
+            <div class="arch-box">event: data: 解析</div>
+            <div class="arch-label">逐 token 渲染</div>
+          </div>
+        </div>
+        <!-- <div class="code-snip" style="margin-top:36px;">
+<span class="cmt">// 自实现 SSE 流解析器 — 无需额外依赖</span>
+<span class="kw">const</span> decoder = <span class="kw">new</span> TextDecoder();
+<span class="kw">let</span> buffer = <span class="str">""</span>;
+<span class="kw">for</span> (<span class="kw">const</span> chunk <span class="kw">of</span> stream) {
+  buffer += decoder.decode(chunk);
+  <span class="kw">const</span> parts = buffer.split(<span class="str">"\n\n"</span>);
+  buffer = parts.pop() || <span class="str">""</span>;
+  <span class="kw">for</span> (<span class="kw">const</span> part <span class="kw">of</span> parts) {
+    <span class="kw">const</span> line = part.split(<span class="str">"\n"</span>).find(l =&gt; l.startsWith(<span class="str">"data:"</span>));
+    <span class="kw">if</span> (line) <span class="kw">yield</span> JSON.parse(line.slice(<span class="str">5</span>));
+  }
+}
+    </div> -->
+      </div>
+
+      <!-- ========== SLIDE 9: FULL ARCHITECTURE ========== -->
+      <div class="slide" data-slide="8">
+        <div class="folio-label">§ IX · Architectura · 架构</div>
+        <h2 class="display-head" style="font-size: 38px">端到端数据流</h2>
+        <div style="margin-top: 40px; width: 100%; max-width: 840px">
+          <div class="arch-row">
+            <span class="arch-box">🎤 麦克风</span>
+            <span class="arch-arrow">PCM→</span>
+            <span class="arch-box highlight">AudioContext<br />重采样 16k</span>
+            <span class="arch-arrow">→</span>
+            <span class="arch-box highlight">讯飞 IAT<br />WebSocket</span>
+            <span class="arch-arrow">→</span>
+            <span class="arch-box">Zustand<br />Store</span>
+          </div>
+          <div class="arch-row" style="margin-top: 20px">
+            <span class="arch-box">术语锁</span>
+            <span class="arch-arrow">─→</span>
+            <span class="arch-box highlight">finalText</span>
+            <span class="arch-arrow">─→</span>
+            <span class="arch-box">RAG<br />pgvector</span>
+            <span class="arch-arrow">─→</span>
+            <span class="arch-box highlight"
+              >DeepSeek V3<br />5 路 SSE 并行</span
+            >
+            <span class="arch-arrow">─→</span>
+            <span class="arch-box">改稿<br />撤销栈</span>
+          </div>
+        </div>
+        <p
+          class="body-text"
+          style="
+            margin-top: 36px;
+            font-size: 14px;
+            color: var(--parchment-faint);
+          "
+        >
+          Next.js 16 App Router · React 19 · Zustand 5 · Tailwind CSS 4<br />
+          Neon Postgres + pgvector · Voyage v3 嵌入 · Vercel 部署
+        </p>
+      </div>
+
+      <!-- ========== SLIDE 10: WHY US ========== -->
+      <div class="slide" data-slide="9">
+        <div class="folio-label">§ X · Discrimen · 差异</div>
+        <h2 class="display-head" style="font-size: 40px">为什么是我们</h2>
+        <table class="cmp-table" style="margin-top: 36px">
+          <tr>
+            <th></th>
+            <th>讯飞输入法</th>
+            <th>通义听悟</th>
+            <th style="color: var(--bronze)">月光书库</th>
+          </tr>
+          <tr>
+            <td>实时语音转文字</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>多文体并行生成</td>
+            <td class="cross">—</td>
+            <td class="check">部分</td>
+            <td class="check">5 路并发</td>
+          </tr>
+          <tr>
+            <td>RAG 私域知识注入</td>
+            <td class="cross">—</td>
+            <td class="check">✓</td>
+            <td class="check">pgvector</td>
+          </tr>
+          <tr>
+            <td>个人术语锁</td>
+            <td class="cross">—</td>
+            <td class="cross">—</td>
+            <td class="check">本地离线</td>
+          </tr>
+          <tr>
+            <td>口述改稿</td>
+            <td class="cross">—</td>
+            <td class="cross">—</td>
+            <td class="check">+ 撤销栈</td>
+          </tr>
+          <tr>
+            <td>部署</td>
+            <td>客户端 App</td>
+            <td>Web</td>
+            <td class="check">Web · 零安装</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- ========== SLIDE 11: CLOSING ========== -->
+      <div class="slide" data-slide="10">
+        <div class="folio-label">§ XI · Finis · 尾声</div>
+        <h2 class="display-head">感谢聆听</h2>
+        <p class="display-sub" style="margin-top: 24px">
+          我们解决的不是「语音转文字」，<br />
+          而是 <em>「语音转文档」</em>——<br />
+          把口语翻成职业书写的那道工序，<br />由月光书库替你完成。
+        </p>
+        <div
+          style="
+            margin-top: 48px;
+            text-align: center;
+            font-family: &quot;JetBrains Mono&quot;, monospace;
+            font-size: 12px;
+            color: var(--parchment-faint);
+            line-height: 2;
+          "
+        >
+          GitHub · github.com/&lt;your-repo&gt;<br />
+          Live · &lt;vercel-url&gt;<br />
+          72h Hackathon · 语音输入法赛道
+        </div>
+        <p
+          style="
+            margin-top: 36px;
+            font-size: 20px;
+            color: var(--bronze);
+            font-family: &quot;Noto Serif SC&quot;, serif;
+            font-style: italic;
+          "
+        >
+          Q&A
+        </p>
+      </div>
+    </div>
+    <!-- /deck -->
+
+    <div id="slide-counter">I / XI</div>
+
+    <nav id="nav">
+      <button onclick="prev()" title="上一页 (←)">◂ prev</button>
+      <div id="progress"></div>
+      <button onclick="next()" title="下一页 (→)">next ▸</button>
+    </nav>
+
+    <script>
+      const ROMAN = [
+        "I",
+        "II",
+        "III",
+        "IV",
+        "V",
+        "VI",
+        "VII",
+        "VIII",
+        "IX",
+        "X",
+        "XI",
+      ];
+      const slides = document.querySelectorAll(".slide");
+      const counter = document.getElementById("slide-counter");
+      const progress = document.getElementById("progress");
+      let idx = 0;
+      const N = slides.length;
+
+      // build dots
+      for (let i = 0; i < N; i++) {
+        const d = document.createElement("span");
+        d.className = "dot" + (i === 0 ? " on" : "");
+        d.onclick = () => go(i);
+        progress.appendChild(d);
+      }
+      const dots = progress.querySelectorAll(".dot");
+
+      function go(i) {
+        if (i < 0 || i >= N) return;
+        slides[idx].classList.remove("active");
+        dots[idx].classList.remove("on");
+        idx = i;
+        slides[idx].classList.add("active");
+        dots[idx].classList.add("on");
+        counter.textContent = ROMAN[idx] + " / XI";
+      }
+
+      function next() {
+        go(idx + 1);
+      }
+      function prev() {
+        go(idx - 1);
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
+          e.preventDefault();
+          next();
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          prev();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          go(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          go(N - 1);
+        }
+      });
+
+      // touch swipe
+      let touchX = 0;
+      document.addEventListener("touchstart", (e) => {
+        touchX = e.touches[0].clientX;
+      });
+      document.addEventListener("touchend", (e) => {
+        const dx = touchX - e.changedTouches[0].clientX;
+        if (Math.abs(dx) > 60) dx > 0 ? next() : prev();
+      });
+    </script>
+  </body>
+</html>
